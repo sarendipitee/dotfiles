@@ -1,0 +1,285 @@
+#!/usr/bin/python3
+"""Keep Codex's shared server outside individually bounded tool cgroups.
+
+Requires a systemd user service with Delegate=memory pids and
+DelegateSubgroup=supervisor. The service and workers aggregate remain non-leaf
+cgroups with memory.oom.group=0, so oomd selects individual tool groups instead
+of the whole remote server. Tool children are partitioned every 100 ms; children
+they subsequently spawn inherit that boundary. This does not isolate threads
+inside the shared app-server itself or memory owned by Docker's daemon.
+"""
+
+import argparse
+import errno
+import json
+import os
+from pathlib import Path
+import select
+import socket
+import subprocess
+import sys
+import time
+
+
+MIB = 1024 * 1024
+GIB = 1024 * MIB
+
+
+def read_process(pid):
+	"""Return a live process's parent/start ticks; ignore exited, unreaped zombies."""
+	try:
+		fields = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()
+		# /proc survives process exit until its parent reaps it. Such a task can
+		# no longer be migrated and must not make an adoption race fatal.
+		if fields[0] in ('Z', 'X', 'x'):
+			return None
+		return int(fields[1]), int(fields[19])
+	except (FileNotFoundError, ProcessLookupError):
+		return None
+
+
+def move_process(group, pid, birth):
+	"""Move only the observed incarnation; disappearance during exit is harmless."""
+	process = read_process(pid)
+	if process is None or process[1] != birth:
+		return
+	try:
+		(group / 'cgroup.procs').write_text(str(pid))
+	except OSError as error:
+		if error.errno == errno.EACCES and group.name == 'server':
+			# SSH/session scopes can be outside the user's delegated subtree. Ask
+			# systemd to perform that cross-boundary handoff using its public API.
+			result = subprocess.run(['/usr/bin/busctl',
+				f'--address=unix:path=/run/user/{os.getuid()}/bus', 'call',
+				'org.freedesktop.systemd1', '/org/freedesktop/systemd1',
+				'org.freedesktop.systemd1.Manager', 'AttachProcessesToUnit',
+				'ssau', group.parent.name, '/' + group.name, '1', str(pid)],
+				capture_output=True, text=True)
+			if result.returncode == 0:
+				return
+			# A short-lived tool can disappear after our census but before D-Bus
+			# attaches it. Its exit is harmless; an unrelated live handoff failure
+			# must still be reported rather than silently losing isolation.
+			current = read_process(pid)
+			if current is None or current[1] != birth:
+				return
+			raise RuntimeError(f'systemd could not adopt PID {pid}: {result.stderr.strip()}') from error
+		if error.errno != errno.ESRCH:
+			raise RuntimeError(f'cannot move PID {pid} into {group}: {error}') from error
+
+
+def memory_setting(name, default):
+	"""Read finite byte limits; zero is permitted only for swap limits."""
+	value = int(os.environ.get(f'DOTFILES_CODEX_{name}', default))
+	if value < 0 or (value == 0 and 'SWAP' not in name):
+		raise ValueError(f'invalid memory limit: {name}')
+	return value
+
+
+def configure_group(group, maximum, swap, oom_group):
+	"""Bound memory without soft-limit reclaim stalls on an otherwise idle host.
+
+	memory.high throttles allocations even when the host has free RAM. Tool trees
+	can retain unreclaimable pages, so throttling below the hard limit can hang
+	commands indefinitely instead of letting them finish or reach a bounded OOM.
+	"""
+	group.mkdir(exist_ok=True)
+	for name, value in [('memory.high', 'max'), ('memory.max', maximum),
+		('memory.swap.max', swap), ('memory.oom.group', oom_group)]:
+		(group / name).write_text(str(value))
+
+
+def discover_managed_server_pid(state_path):
+	"""Recognize Codex's existing PID-managed daemon, including updater replacements.
+
+	Use its boot ID and kernel start ticks rather than trusting a reusable PID or
+	a process-name search. Stale registry entries do not prevent a fresh launch.
+	"""
+	try:
+		if state_path.stat().st_uid != os.getuid():
+			raise RuntimeError('managed daemon registry has a different owner')
+		state = json.loads(state_path.read_text())
+	except FileNotFoundError:
+		return None
+	pid = state['pid']
+	if not isinstance(pid, int) or pid <= 0:
+		raise RuntimeError('managed daemon registry has an invalid PID')
+	process = read_process(pid)
+	identity = state['processIdentity']
+	if (process is None or identity['startTicks'] != process[1]
+		or identity['bootId'] != Path('/proc/sys/kernel/random/boot_id').read_text().strip()):
+		return None
+	try:
+		if Path(f'/proc/{pid}').stat().st_uid != os.getuid():
+			raise RuntimeError('managed daemon process has a different owner')
+		command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
+	except FileNotFoundError:
+		return None
+	if not all(marker in command for marker in (b'app-server', b'--remote-control', b'--managed-daemon')):
+		raise RuntimeError('managed daemon registry does not identify a remote app-server')
+	return pid
+
+
+def adopt_server(server_group, pid):
+	"""Relocate a running legacy server and its current descendants without restart.
+
+	Migration preserves processes and their pipes, but Linux keeps existing memory
+	charges in the old cgroup until the corresponding pages are freed. Move the
+	server first, then repeat the census to include children forked during handoff.
+	"""
+	server = read_process(pid)
+	if server is None:
+		raise RuntimeError('server exited before adoption')
+	command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
+	if not (b'app-server' in command and b'--remote-control' in command):
+		raise RuntimeError('adoption target is not a Codex remote app-server')
+	move_process(server_group, pid, server[1])
+	for _ in range(3):
+		processes = {}
+		for entry in Path('/proc').iterdir():
+			if entry.name.isdigit():
+				process = read_process(int(entry.name))
+				if process is not None:
+					processes[int(entry.name)] = process
+		pending = [pid]
+		while pending:
+			parent = pending.pop()
+			for child, (ppid, birth) in processes.items():
+				if ppid == parent:
+					move_process(server_group, child, birth)
+					pending.append(child)
+
+
+def isolate_tools(server_group, workers_group, server_pid, limits):
+	"""Move each tool tree into one leaf, preserving the app-server launcher chain.
+
+	Mise's npm entry point can remain alive while its native Codex child serves
+	every session. Exact app-server/remote-control argument tokens identify that
+	control-plane chain; treating the native child as a tool would reunite all
+	sessions under one worker memory limit. Arguments embedded in shell command
+	strings do not match these role tokens.
+	"""
+	processes = {}
+	for value in (server_group / 'cgroup.procs').read_text().split():
+		pid = int(value)
+		if pid == server_pid:
+			continue
+		process = read_process(pid)
+		if process is not None:
+			processes[pid] = process
+	controllers = {server_pid}
+	while True:
+		previous_count = len(controllers)
+		for pid, (parent, _) in processes.items():
+			if parent not in controllers or pid in controllers:
+				continue
+			try:
+				command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
+			except (FileNotFoundError, ProcessLookupError):
+				continue
+			if b'app-server' in command and b'--remote-control' in command:
+				controllers.add(pid)
+		if len(controllers) == previous_count:
+			break
+	processes = {pid: process for pid, process in processes.items() if pid not in controllers}
+	for pid, (parent, birth) in processes.items():
+		if parent in processes:
+			continue
+		group = workers_group / f'tool-{pid}-{birth}'
+		configure_group(group, *limits, oom_group=1)
+		pending = [pid]
+		while pending:
+			child = pending.pop()
+			move_process(group, child, processes[child][1])
+			pending.extend(candidate for candidate, info in processes.items() if info[0] == child)
+	for group in workers_group.iterdir():
+		if group.is_dir() and group.name.startswith('tool-'):
+			try:
+				group.rmdir()
+			except OSError as error:
+				if error.errno not in (errno.EBUSY, errno.ENOTEMPTY):
+					raise
+
+
+def notify_ready():
+	address = os.environ.get('NOTIFY_SOCKET')
+	if address:
+		with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as client:
+			client.connect('\0' + address[1:] if address.startswith('@') else address)
+			client.sendall(b'READY=1')
+
+
+def main():
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument('--adopt', type=int, help='one-time live adoption of an existing server PID')
+	parser.add_argument('command', nargs=argparse.REMAINDER)
+	args = parser.parse_args()
+	command = args.command[1:] if args.command[:1] == ['--'] else args.command
+	if args.adopt is not None and command:
+		parser.error('--adopt cannot be combined with a command')
+	if not command and args.adopt is None:
+		# SSH clients can bootstrap a managed daemon before the native service.
+		# Reuse it, including a replacement started by Codex's own updater.
+		args.adopt = discover_managed_server_pid(Path.home() / '.codex/app-server-daemon/daemon.pid')
+	if not command:
+		command = [str(Path.home() / '.local/bin/dotfiles-codex-remote-control'), '--server']
+	path = Path('/sys/fs/cgroup' + Path('/proc/self/cgroup').read_text().strip().split('::')[1])
+	if path.name != 'supervisor' or not (path.parent / 'cgroup.subtree_control').is_file():
+		raise RuntimeError('run in a delegated systemd service with DelegateSubgroup=supervisor')
+	root = path.parent
+	(root / 'cgroup.subtree_control').write_text('+memory +pids')
+	(root / 'memory.oom.group').write_text('0')
+	worker_limits = (memory_setting('WORKER_MEMORY_MAX', 8 * GIB),
+		memory_setting('WORKER_SWAP_MAX', 2 * GIB))
+	aggregate_limits = (memory_setting('WORKERS_MEMORY_MAX', 18 * GIB),
+		memory_setting('WORKERS_SWAP_MAX', 8 * GIB))
+	workers = root / 'workers'
+	configure_group(workers, *aggregate_limits, oom_group=0)
+	(workers / 'cgroup.subtree_control').write_text('+memory +pids')
+	server_group = root / 'server'
+	configure_group(server_group, 6 * GIB, GIB, oom_group=0)
+	(server_group / 'memory.low').write_text(str(512 * MIB))
+	# Deprioritize the small control plane; finite server and tool limits remain.
+	# These attributes are not inherited, so worker groups remain normal victims.
+	for group in (path, server_group):
+		os.setxattr(group, 'user.oomd_avoid', b'1')
+	child = None
+	if args.adopt is not None:
+		server_pid = args.adopt
+		adopt_server(server_group, server_pid)
+		# An adopted process can remain a zombie until its original parent reaps it.
+		# pidfds observe exit immediately, without mistaking a zombie for a live server.
+		adopted_fd = os.pidfd_open(server_pid)
+		adopted_exit = select.poll()
+		adopted_exit.register(adopted_fd, select.POLLIN)
+	else:
+		child = subprocess.Popen(command)
+		server_pid = child.pid
+		process = read_process(server_pid)
+		if process is None:
+			return child.wait()
+		birth = process[1]
+		move_process(server_group, server_pid, birth)
+	isolate_tools(server_group, workers, server_pid, worker_limits)
+	notify_ready()
+	while True:
+		if child is not None:
+			status = child.poll()
+			if status is not None:
+				return status if status >= 0 else 128 - status
+		else:
+			if adopted_exit.poll(0):
+				os.close(adopted_fd)
+				# The adopted process is not our child, so its exit status is unavailable.
+				# Force systemd's on-failure restart to launch a fresh managed server.
+				return 1
+		isolate_tools(server_group, workers, server_pid, worker_limits)
+		time.sleep(0.1)
+
+
+if __name__ == '__main__':
+	try:
+		sys.exit(main())
+	except (KeyError, OSError, RuntimeError, TypeError, ValueError) as error:
+		print(f'dotfiles-codex-supervisor: {error}', file=sys.stderr)
+		sys.exit(1)

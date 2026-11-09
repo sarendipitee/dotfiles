@@ -1,0 +1,23 @@
+[Unit]
+Description=Codex remote server with isolated tool memory budgets
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/python3 %h/.local/bin/dotfiles-codex-supervisor
+WorkingDirectory=%h
+Environment=XDG_STATE_HOME=%h/.local/state
+EnvironmentFile=-%h/.config/process-compose/codex-memory.env
+Delegate=memory pids
+DelegateSubgroup=supervisor
+MemoryAccounting=yes
+# A tool OOM must not stop the shared server or its supervisor.
+OOMPolicy=continue
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target

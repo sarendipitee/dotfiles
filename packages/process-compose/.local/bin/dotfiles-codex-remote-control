@@ -2,6 +2,32 @@
 
 set -euo pipefail
 
+# On Linux, Process Compose observes an independent native service. A SIGKILL
+# of the aggregate launcher must not take the remote server and all sessions
+# with it. Only systemctl manages the native service's lifetime: even a TERM
+# delivered during launcher OOM cleanup must not stop every Codex session.
+case "${1:-}" in
+  '')
+    if [[ "$(uname -s)" == Linux ]]; then
+      export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+      export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+      control_unit=dotfiles-codex-control.service
+      systemctl --user start "$control_unit"
+      while systemctl --user is-active --quiet "$control_unit"; do
+        sleep 2
+      done
+      exit 1
+    fi
+    ;;
+  --server)
+    [[ "$#" == 1 ]] || exit 2
+    ;;
+  *)
+    printf 'Usage: dotfiles-codex-remote-control [--server]\n' >&2
+    exit 2
+    ;;
+esac
+
 fatal() {
   printf 'dotfiles-codex-remote-control: %s\n' "$*" >&2
   exit 1
@@ -55,12 +81,12 @@ validate_ancestors() {
 [[ "$HOME" == /* ]] || fatal 'HOME must be absolute'
 [[ "$(realpath "$HOME")" == "$HOME" ]] || fatal 'HOME must be canonical non-symlink path'
 mise_bin="$HOME/.local/bin/mise"
-standalone_codex="$HOME/.codex/packages/standalone/current/codex"
+mise_config="${XDG_CONFIG_HOME:-$HOME/.config}/mise/config.toml"
 env_file="$HOME/.config/hindsight/hindsight.env"
 login_uid=$(id -u)
 
 [[ -x "$mise_bin" ]] || fatal "Mise executable missing: $mise_bin"
-[[ -x "$standalone_codex" ]] || fatal "Codex standalone executable missing: $standalone_codex"
+[[ -f "$mise_config" ]] || fatal "Mise global config missing: $mise_config"
 [[ -f "$env_file" && ! -L "$env_file" ]] || fatal 'Hindsight environment must be regular non-symlink file'
 validate_ancestors "$env_file"
 [[ "$(path_owner_uid "$env_file")" == "$login_uid" ]] || fatal 'Hindsight environment has wrong owner'
@@ -122,4 +148,18 @@ PY
 
 export OMNIROUTER_API_KEY="$api_key"
 unset api_key
-exec "$standalone_codex" remote-control start
+
+export MISE_CONFIG_FILE="$mise_config"
+codex_bin=$("$mise_bin" which codex) || fatal 'Could not resolve Codex from Mise global config'
+[[ "$codex_bin" == /* && "$codex_bin" != *$'\n'* ]] ||
+  fatal 'Mise returned an invalid Codex executable path'
+[[ -x "$codex_bin" ]] || fatal "Codex executable missing or not executable: $codex_bin"
+
+export RUST_LOG="${RUST_LOG:-warn}"
+# On Linux, a locked or headless Secret Service / GNOME keyring causes rust-keyring
+# to block indefinitely on D-Bus waiting for an interactive prompt. Disable D-Bus
+# session bus address so keyring lookups fail fast without hanging the app-server.
+export DBUS_SESSION_BUS_ADDRESS=""
+# Native user services have a minimal PATH; npm's Codex launcher needs the Node
+# runtime selected by the same Mise configuration that resolved the executable.
+exec "$mise_bin" exec -- "$codex_bin" app-server --remote-control --listen unix://
