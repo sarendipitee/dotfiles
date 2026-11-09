@@ -115,10 +115,15 @@ When both legacy and unmarked durable trees exist, provision automatically uses
 legacy state as authoritative and atomically preserves prior XDG state at the
 backup path before installing the validated legacy SQLite snapshot.
 
-Codex remote control runs only on `aorus` as a daemon launched by Process
-Compose. Its wrapper invokes the standalone Codex binary at
-`~/.codex/packages/standalone/current/codex`; this enables
-`codex remote-control pair` to mint manual pairing codes through the daemon
+Codex remote control runs only on `aorus`. On Linux, Process Compose observes
+the independent `dotfiles-codex-control.service`; stopping or killing the
+observer leaves the server running. The service isolates its server and tool
+trees in separate memory cgroups, and adopts an existing PID-managed daemon
+when one already owns the control socket, including updater replacements.
+See [Codex memory isolation](packages/process-compose/README.md) for budgets,
+validation, and native-service controls. macOS retains the foreground wrapper.
+The wrapper selects Codex and its Node runtime through the global Mise config;
+`codex remote-control pair` mints manual pairing codes through the daemon
 control socket. The wrapper reads only `OMNIROUTER_API_KEY` from Hindsight's
 environment file; other Hindsight secrets never enter Codex's environment.
 File ownership, permissions, ancestors, syntax, and key uniqueness fail closed
