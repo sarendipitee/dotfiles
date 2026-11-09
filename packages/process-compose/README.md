@@ -12,11 +12,14 @@ The native service delegates the memory and PID controllers to
 `dotfiles-codex-supervisor`. Its supervisor, shared app-server, and tool trees
 occupy separate cgroups. Every 100 ms, newly spawned server children and their
 existing descendants move into individual tool groups; subsequent descendants
-inherit their tool's group, including shells, MCP servers, and code-mode hosts.
-Persistent launcher shims and their native app-server children remain in the
-server group; the native server must not become one aggregate "tool" containing
-all chats. The supervisor recognizes that control chain through exact
-`app-server` and `--remote-control` argument tokens.
+inherit their tool's group, including shells and MCP servers.
+Persistent launcher shims, their native app-server children, and internal backend
+daemons (`codex-code-mode-host`, `codex-exec-server`) remain in the server group;
+the native server must not become one aggregate "tool" containing all chats. The
+supervisor recognizes that control chain through exact `app-server`/`--remote-control`
+tokens and core daemon executable basenames. When a tool's leader process exits,
+the supervisor immediately kills any leaked orphaned subprocesses via `cgroup.kill`
+and reaps the tool cgroup.
 Short-lived processes can exit before partitioning. This is per-tool process
 isolation, not separate copies of the shared app-server for each chat.
 
