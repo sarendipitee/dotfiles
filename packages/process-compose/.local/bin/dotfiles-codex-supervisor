@@ -177,7 +177,10 @@ def isolate_tools(server_group, workers_group, server_pid, limits):
 				command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
 			except (FileNotFoundError, ProcessLookupError):
 				continue
-			if b'app-server' in command and b'--remote-control' in command:
+			if (b'app-server' in command and b'--remote-control' in command) or any(
+				marker in token for token in command for marker in
+				(b'codex-code-mode-host', b'codex-exec-server', b'code-mode-host', b'exec-server')
+			):
 				controllers.add(pid)
 		if len(controllers) == previous_count:
 			break
@@ -193,12 +196,25 @@ def isolate_tools(server_group, workers_group, server_pid, limits):
 			move_process(group, child, processes[child][1])
 			pending.extend(candidate for candidate, info in processes.items() if info[0] == child)
 	for group in workers_group.iterdir():
-		if group.is_dir() and group.name.startswith('tool-'):
-			try:
-				group.rmdir()
-			except OSError as error:
-				if error.errno not in (errno.EBUSY, errno.ENOTEMPTY):
-					raise
+		if not (group.is_dir() and group.name.startswith('tool-')):
+			continue
+		parts = group.name.split('-')
+		if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+			lead_pid = int(parts[1])
+			lead_birth = int(parts[2])
+			proc = read_process(lead_pid)
+			if proc is None or proc[1] != lead_birth:
+				kill_path = group / 'cgroup.kill'
+				if kill_path.is_file():
+					try:
+						kill_path.write_text('1')
+					except OSError:
+						pass
+		try:
+			group.rmdir()
+		except OSError as error:
+			if error.errno not in (errno.EBUSY, errno.ENOTEMPTY):
+				raise
 
 
 def notify_ready():

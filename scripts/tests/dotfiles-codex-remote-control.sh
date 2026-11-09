@@ -88,6 +88,7 @@ case "$*" in
     touch "$FAKE_CONTROL_READY"
     exit 0
     ;;
+  '--user is-failed --quiet dotfiles-codex-control.service') exit 1 ;;
   *) exit 65 ;;
 esac
 EOF

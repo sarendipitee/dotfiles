@@ -16,7 +16,10 @@ case "${1:-}" in
       while systemctl --user is-active --quiet "$control_unit"; do
         sleep 2
       done
-      exit 1
+      if systemctl --user is-failed --quiet "$control_unit"; then
+        exit 1
+      fi
+      exit 0
     fi
     ;;
   --server)

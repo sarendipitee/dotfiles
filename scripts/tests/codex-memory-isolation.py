@@ -102,6 +102,60 @@ def verify_adoption_exit_race():
 	print('PASS (adoption race): exited tool is harmless; live migration errors remain fatal')
 
 
+def verify_orphan_reaping():
+	"""When a tool's leader process exits, any orphaned children must be reaped."""
+	repo = Path(__file__).resolve().parents[2]
+	supervisor = repo / 'packages/process-compose/.local/bin/dotfiles-codex-supervisor'
+	runtime_root = Path(os.environ.get('DOTFILES_TEST_RUNTIME_ROOT', Path.home() / '.local/state/dotfiles-tests'))
+	runtime_root.mkdir(parents=True, exist_ok=True)
+	directory = Path(tempfile.mkdtemp(prefix='codex-orphan-', dir=runtime_root))
+	unit = f'dotfiles-codex-orphan-test-{uuid.uuid4().hex}.service'
+	env = dict(os.environ, XDG_RUNTIME_DIR=f'/run/user/{os.getuid()}',
+		DBUS_SESSION_BUS_ADDRESS=f'unix:path=/run/user/{os.getuid()}/bus')
+	# Fixture forks a tool child that spawns a background grandchild, then tool child exits.
+	orphan_script = (
+		'import subprocess, sys, time, os, json\n'
+		'from pathlib import Path\n'
+		'd = Path(sys.argv[1])\n'
+		'gc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])\n'
+		'(d / "grandchild.json").write_text(json.dumps({"pid": gc.pid}))\n'
+		'time.sleep(0.5)\n'
+		'sys.exit(0)\n'
+	)
+	(directory / 'tool.py').write_text(orphan_script)
+	server_script = (
+		'import subprocess, sys, time, json, os\n'
+		'from pathlib import Path\n'
+		'd = Path(sys.argv[1])\n'
+		'tool = subprocess.Popen([sys.executable, str(d / "tool.py"), str(d)])\n'
+		'(d / "tool.json").write_text(json.dumps({"pid": tool.pid}))\n'
+		'tool.wait()\n'
+		'time.sleep(3)\n'
+		'(d / "done").touch()\n'
+	)
+	(directory / 'server.py').write_text(server_script)
+	command = ['systemd-run', '--user', '--quiet', '--wait', '--collect', '--pipe',
+		f'--unit={unit}', '-p', 'Delegate=memory pids', '-p', 'DelegateSubgroup=supervisor',
+		'-p', 'OOMPolicy=continue',
+		'/usr/bin/python3', str(supervisor), '--', sys.executable, str(directory / 'server.py'), str(directory)]
+	runner = None
+	try:
+		runner = subprocess.Popen(command, env=env)
+		wait_for(lambda: (directory / 'grandchild.json').exists(), 'grandchild never started')
+		grandchild_pid = json.loads((directory / 'grandchild.json').read_text())['pid']
+		wait_for(lambda: (directory / 'done').exists(), 'server fixture never finished')
+		# The grandchild must have been killed by orphan reaping when tool.py exited.
+		wait_for(lambda: not Path(f'/proc/{grandchild_pid}').exists(),
+			f'orphaned grandchild {grandchild_pid} survived tool leader exit', timeout=5)
+		runner.wait(timeout=5)
+		print('PASS (orphan reaping): leaked background subprocess killed when tool leader exited')
+	finally:
+		if runner is not None and runner.poll() is None:
+			runner.kill()
+		subprocess.run(['systemctl', '--user', 'stop', unit], env=env, capture_output=True, text=True)
+		shutil.rmtree(directory)
+
+
 def run_case(adopt, aggregate=False, wrapped=False):
 	repo = Path(__file__).resolve().parents[2]
 	supervisor = repo / 'packages/process-compose/.local/bin/dotfiles-codex-supervisor'
@@ -192,6 +246,7 @@ if __name__ == '__main__':
 		sys.exit(launcher(Path(sys.argv[2])))
 	else:
 		verify_adoption_exit_race()
+		verify_orphan_reaping()
 		for adopt in (False, True):
 			run_case(adopt)
 		run_case(False, aggregate=True)
