@@ -10,6 +10,11 @@
 
 ## Truth and Validation
 
+- Never use `.moon/cache/` as agent scratch or temporary storage; it belongs to
+  Moon. Use a unique directory under repository-local `tmp/` on persistent local
+  storage for executable fixtures, test runtimes, and retained artifacts, following
+  the repository's ignore and cleanup rules.
+
 - Distinguish observed facts from inference. State uncertainty plainly when evidence is unavailable.
 - Never fabricate command output, test results, source behavior, or completion claims.
 - Research unfamiliar code and libraries before answering or editing.
