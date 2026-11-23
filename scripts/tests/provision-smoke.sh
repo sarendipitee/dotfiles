@@ -540,7 +540,7 @@ case "${1:-}" in
 esac
 EOF
 cat > "$vllm_runtime_env" <<EOF
-VLLM_IMAGE=vllm/vllm-openai:v0.20.2
+VLLM_IMAGE=vllm/vllm-openai:nightly
 VLLM_CONTAINER_NAME=vllm
 VLLM_HOST=0.0.0.0
 VLLM_PORT=8080
@@ -573,7 +573,7 @@ grep -Fxq '<rm><-f><0123456789ab>' "$vllm_docker_log" ||
 	fail 'vLLM Docker wrapper did not remove exact stale vllm container ID'
 [ ! -e "$vllm_stale_id_file" ] ||
 	fail 'vLLM Docker wrapper did not remove exact stale vllm container'
-expected_vllm_docker_run="<run><--name><vllm><--rm><--gpus><all><-v><$vllm_cache:/root/.cache/huggingface><-v><$vllm_state:/var/lib/vllm/state><-p><0.0.0.0:8080:8080><--shm-size><24g><--ipc=host><vllm/vllm-openai:v0.20.2><QuantTrio/Qwen3.6-27B-AWQ><--served-model-name><local><--port><8080><--max-model-len><15360><--gpu-memory-utilization><0.98><--max-num-seqs><1><--enable-auto-tool-choice><--tool-call-parser><qwen3_xml><--reasoning-parser><qwen3><--generation-config><vllm>"
+expected_vllm_docker_run="<run><--name><vllm><--rm><--gpus><all><-v><$vllm_cache:/root/.cache/huggingface><-v><$vllm_state:/var/lib/vllm/state><-p><0.0.0.0:8080:8080><--shm-size><24g><--ipc=host><vllm/vllm-openai:nightly><QuantTrio/Qwen3.6-27B-AWQ><--served-model-name><local><--port><8080><--max-model-len><15360><--gpu-memory-utilization><0.98><--max-num-seqs><1><--enable-auto-tool-choice><--tool-call-parser><qwen3_xml><--reasoning-parser><qwen3><--generation-config><vllm>"
 grep -Fxq "$expected_vllm_docker_run" "$vllm_docker_log" ||
 	fail 'vLLM Docker wrapper argv was not canonical'
 
@@ -589,7 +589,7 @@ fi
 	fail 'vLLM Docker wrapper reached Docker with invalid runtime configuration'
 
 cat > "$vllm_runtime_env" <<EOF
-VLLM_IMAGE=vllm/vllm-openai:v0.20.2
+VLLM_IMAGE=vllm/vllm-openai:nightly
 VLLM_CONTAINER_NAME=vllm
 VLLM_HOST=0.0.0.0
 VLLM_PORT=8080
@@ -630,7 +630,7 @@ fi
 	fail 'vLLM Docker wrapper reached Docker with noncanonical Docker arguments'
 
 cat > "$vllm_runtime_env" <<EOF
-VLLM_IMAGE=vllm/vllm-openai:v0.20.2
+VLLM_IMAGE=vllm/vllm-openai:nightly
 VLLM_CONTAINER_NAME=vllm
 VLLM_HOST=0.0.0.0
 VLLM_PORT=8080

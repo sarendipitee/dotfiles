@@ -133,7 +133,7 @@ ensure_dir_exists "${LOCAL_BIN_DIR}"
 
 section_header 'Writing vLLM runtime defaults'
 write_user_file_if_missing "${RUNTIME_ENV}" 0644 <<EOF
-VLLM_IMAGE=vllm/vllm-openai:v0.20.2
+VLLM_IMAGE=vllm/vllm-openai:nightly
 VLLM_CONTAINER_NAME=vllm
 VLLM_HOST=0.0.0.0
 VLLM_PORT=8080
@@ -143,7 +143,7 @@ VLLM_DOCKER_EXTRA_ARGS='--ipc=host'
 HF_HOME=${HF_CACHE_DIR}
 VLLM_STATE_DIR=${VLLM_STATE_DIR}
 EOF
-ensure_user_env_key "${RUNTIME_ENV}" "VLLM_IMAGE" "vllm/vllm-openai:v0.20.2"
+ensure_user_env_key "${RUNTIME_ENV}" "VLLM_IMAGE" "vllm/vllm-openai:nightly"
 ensure_user_env_key "${RUNTIME_ENV}" "VLLM_CONTAINER_NAME" "vllm"
 ensure_user_env_key "${RUNTIME_ENV}" "VLLM_HOST" "0.0.0.0"
 ensure_user_env_key "${RUNTIME_ENV}" "VLLM_PORT" "8080"
@@ -165,11 +165,11 @@ EOF
 write_user_file_if_missing "${MODELS_DIR}/qwen3.8-27b-awq.env" 0644 <<'EOF'
 MODEL_ID=Ar4ikov/Qwen3.8-27B-AWQ-W4A16-ASYM
 MODEL_ALIAS=qwen3.8-27b-awq
-VLLM_MAX_MODEL_LEN=16384
-VLLM_GPU_MEMORY_UTILIZATION=0.90
+VLLM_MAX_MODEL_LEN=65536
+VLLM_GPU_MEMORY_UTILIZATION=0.95
 VLLM_MAX_NUM_SEQS=1
 VLLM_TRUST_REMOTE_CODE=1
-VLLM_MODEL_ARGS='--enable-auto-tool-choice --tool-call-parser qwen3_xml --reasoning-parser qwen3 --generation-config vllm'
+VLLM_MODEL_ARGS='--kv-cache-dtype fp8 --enable-auto-tool-choice --tool-call-parser qwen3_xml --reasoning-parser qwen3 --generation-config vllm'
 EOF
 
 write_user_file_if_missing "${MODELS_DIR}/gemma4.env" 0644 <<'EOF'
