@@ -125,4 +125,40 @@ for termination in (signal.SIGTERM, signal.SIGKILL):
             child.wait(timeout=5)
 print('PASS: observer SIGTERM/SIGKILL never stop the native Codex service')
 PY
+
+  cat >"$test_home/bin/systemctl" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+state=$(cat "$FAKE_SYSTEMCTL_STATE")
+case "$*" in
+  '--user start dotfiles-codex-control.service') exit 0 ;;
+  '--user is-active --quiet dotfiles-codex-control.service')
+    if [[ "$state" == activating ]]; then
+      printf 'inactive\n' >"$FAKE_SYSTEMCTL_STATE"
+      exit 1
+    fi
+    exit 1
+    ;;
+  '--user is-failed --quiet dotfiles-codex-control.service')
+    [[ "$state" == failed ]]
+    ;;
+  '--user show -p ActiveState --value dotfiles-codex-control.service')
+    printf '%s\n' "$state"
+    ;;
+  *) exit 65 ;;
+esac
+EOF
+  chmod +x "$test_home/bin/systemctl"
+  printf 'activating\n' >"$test_home/state"
+  HOME="$test_home" PATH="$test_home/bin:$PATH" FAKE_SYSTEMCTL_STATE="$test_home/state" \
+    "$repo_root/packages/process-compose/.local/bin/dotfiles-codex-remote-control"
+  [[ "$(cat "$test_home/state")" == inactive ]]
+  printf 'failed\n' >"$test_home/state"
+  set +e
+  HOME="$test_home" PATH="$test_home/bin:$PATH" FAKE_SYSTEMCTL_STATE="$test_home/state" \
+    "$repo_root/packages/process-compose/.local/bin/dotfiles-codex-remote-control"
+  failed_status=$?
+  set -e
+  [[ "$failed_status" -eq 1 ]]
+  echo "PASS: observer survives transient activating state and propagates failed state"
 fi

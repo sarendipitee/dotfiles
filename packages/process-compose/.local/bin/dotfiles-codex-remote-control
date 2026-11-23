@@ -13,8 +13,22 @@ case "${1:-}" in
       export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
       control_unit=dotfiles-codex-control.service
       systemctl --user start "$control_unit"
-      while systemctl --user is-active --quiet "$control_unit"; do
-        sleep 2
+      while true; do
+        if systemctl --user is-active --quiet "$control_unit"; then
+          sleep 2
+          continue
+        fi
+        if systemctl --user is-failed --quiet "$control_unit"; then
+          exit 1
+        fi
+        case "$(systemctl --user show -p ActiveState --value "$control_unit" 2>/dev/null || true)" in
+          activating|reloading|deactivating)
+            sleep 2
+            ;;
+          *)
+            break
+            ;;
+        esac
       done
       if systemctl --user is-failed --quiet "$control_unit"; then
         exit 1
