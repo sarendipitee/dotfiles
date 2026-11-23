@@ -1,6 +1,4 @@
 setupVersion: 1
-providers:
-  {}
 disabledProviders:
   - ollama
   - lm-studio
@@ -34,8 +32,6 @@ task:
 commands:
   enableClaudeUser: false
   enableClaudeProject: false
-inspect_image:
-  mode: "on"
 ask:
   enabled: false
 bash:
@@ -63,8 +59,8 @@ display:
   cacheMissMarker: true
   hideToolActivity: false
 modelRoles:
-  smol: omniroute/codex/gpt-5.6-luna:xhigh
-  default: omniroute/codex/gpt-5.6-luna:xhigh
+  smol: omni/agy/gemini-4-argon-high
+  default: omni/ds/deepseek-flash
   frontier: omniroute/codex/gpt-5.6-sol:high
   fast: omniroute/codex/gpt-5.3-codex-spark:high
   scout: omniroute/codex/gpt-5.6-luna:high

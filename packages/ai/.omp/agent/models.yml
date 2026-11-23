@@ -1,10 +1,4 @@
 providers:
-  omniroute:
-    baseUrl: http://127.0.0.1:20128/v1
-    api: openai-completions
-    auth: none
-    discovery:
-      type: proxy
   vllm:
     baseUrl: http://127.0.0.1:8080/v1
     auth: none
