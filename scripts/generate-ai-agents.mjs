@@ -16,30 +16,34 @@ const AGY_DIR = path.join(ROOT, "packages/ai/.gemini/config/agents");
 
 const TIER_MODELS = {
 	cheap: {
-		kilo: "openai/gpt-5.6-luna",
+		kilo: "openai/gpt-6-luna",
 		// codex: "gpt-5.3-codex-spark",
-		codex: "gpt-5.6-luna",
+		codex: "gpt-6-luna",
 		claude: "haiku",
-		omp: "omniroute/codex/gpt-5.6-luna",
+		omp: "omniroute/codex/gpt-6-luna",
+		agy: "gemini-4-hydrogen-high",
 	},
 	"medium-cheap": {
-		kilo: "openai/gpt-5.6-luna",
+		kilo: "openai/gpt-6-luna",
 		//codex: "gpt-5.3-codex-spark",
 		codex: "gpt-5.6-luna",
 		claude: "sonnet",
-		omp: "omniroute/codex/gpt-5.6-luna",
+		omp: "omniroute/codex/gpt-6-luna",
+		agy: "gemini-4-hydrogen-high",
 	},
 	"medium-high": {
-		kilo: "openai/gpt-5.6-terra",
+		kilo: "openai/gpt-6-terra",
 		codex: "gpt-5.6-terra",
 		claude: "opus",
-		omp: "omniroute/codex/gpt-5.6-terra",
+		omp: "omniroute/codex/gpt-6.1-terra",
+		agy: "gemini-4-hydrogen-high",
 	},
 	frontier: {
-		kilo: "openai/gpt-5.6-sol",
-		codex: "gpt-5.6-sol",
+		kilo: "openai/gpt-6.1-sol",
+		codex: "gpt-6.1-sol",
 		claude: "fable",
-		omp: "omniroute/codex/gpt-5.6-sol",
+		omp: "omniroute/codex/gpt-6.1-sol",
+		agy: "gemini-4-hydrogen-high",
 	},
 };
 
@@ -303,7 +307,8 @@ function ompMarkdown(agent) {
 	const model = ompModel(frontmatter.tier);
 	if (model) parts.push(`model: ${JSON.stringify(model)}`);
 
-	if (frontmatter.spawns) parts.push(`spawns: ${JSON.stringify(frontmatter.spawns)}`);
+	if (frontmatter.spawns)
+		parts.push(`spawns: ${JSON.stringify(frontmatter.spawns)}`);
 	if (frontmatter.thinkingLevel)
 		parts.push(`thinking-level: ${JSON.stringify(frontmatter.thinkingLevel)}`);
 	if (frontmatter.blocking) parts.push("blocking: true");
@@ -312,29 +317,31 @@ function ompMarkdown(agent) {
 }
 
 function agyModel(tier) {
-	switch (tier) {
-		case "cheap":
-			return "flash_lite";
-		case "medium-cheap":
-			return "flash";
-		case "medium-high":
-		case "frontier":
-			return "pro";
-	}
-	return null;
+	return TIER_MODELS[tier]?.agy;
 }
 
 function agyTools(permission) {
 	if (!permission) return null;
 	const tools = [];
-	if (!permissionDenied(permission.read)) tools.push("view_file");
-	if (!permissionDenied(permission.glob)) tools.push("list_dir");
-	if (!permissionDenied(permission.grep)) tools.push("grep_search");
-	if (!permissionDenied(permission.edit)) tools.push("write_to_file");
-	if (!permissionDenied(permission.bash)) tools.push("run_command");
-	if (permission.websearch === "allow") tools.push("search_web");
-	if (!permissionDenied(permission.webfetch)) tools.push("read_url_content");
-	if (!permissionDenied(permission.task)) tools.push("manage_task");
+	if (
+		!permissionDenied(permission.read) ||
+		!permissionDenied(permission.glob) ||
+		!permissionDenied(permission.grep)
+	) {
+		tools.push("read_file");
+	}
+	if (!permissionDenied(permission.edit)) {
+		tools.push("edit_file", "write_file");
+	}
+	if (!permissionDenied(permission.bash)) {
+		tools.push("run_command", "manage_task");
+	}
+	if (permission.websearch === "allow" || permission.webfetch === "allow") {
+		tools.push("search_web");
+	}
+	if (!permissionDenied(permission.task)) {
+		tools.push("invoke_subagent", "manage_subagents", "send_message");
+	}
 	return tools.length > 0 ? tools : null;
 }
 
@@ -344,6 +351,7 @@ function agyMarkdown(agent) {
 	const parts = [];
 	parts.push(`name: ${JSON.stringify(name)}`);
 	parts.push(`description: ${JSON.stringify(fullDescription)}`);
+	if (frontmatter.mode === "subagent") parts.push("subagent: true");
 
 	const model = agyModel(frontmatter.tier);
 	if (model) parts.push(`model: ${JSON.stringify(model)}`);
