@@ -8,7 +8,6 @@
 			"~/.claude/skills"
 		]
 	},
-	"default_agent": "overseer",
 	"permission": {
 		"read": "allow",
 		"edit": "ask",
