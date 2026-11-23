@@ -99,3 +99,23 @@ processes:
     availability:
       restart: always
       backoff_seconds: 10
+
+  jellyfin:
+    description: Jellyfin media server with Intel iGPU transcoding
+    command: exec ${HOME}/.local/bin/dotfiles-jellyfin-docker
+    availability:
+      restart: always
+      backoff_seconds: 10
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8096
+        path: /System/Info/Public
+      initial_delay_seconds: 5
+      period_seconds: 10
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 30
+    shutdown:
+      command: /usr/bin/docker stop -t 30 jellyfin
+      timeout_seconds: 40

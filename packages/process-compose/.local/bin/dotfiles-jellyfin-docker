@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/jellyfin"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/jellyfin"
+MEDIA_DIR="${JELLYFIN_MEDIA_DIR:-/mnt/diskstation/video}"
+IMAGE="${JELLYFIN_IMAGE:-jellyfin/jellyfin:latest}"
+CONTAINER_NAME="${JELLYFIN_CONTAINER_NAME:-jellyfin}"
+
+DOCKER_BIN=$(command -v docker) || {
+	printf 'dotfiles-jellyfin-docker: docker command not found\n' >&2
+	exit 1
+}
+
+mkdir -p "$CONFIG_DIR" "$CACHE_DIR"
+
+# Clean up stale container if present
+stale_id=$("$DOCKER_BIN" ps -aq --filter "name=^/${CONTAINER_NAME}$") || true
+if [[ -n "$stale_id" ]]; then
+	"$DOCKER_BIN" rm -f "$stale_id" >/dev/null 2>&1 || true
+fi
+
+USER_ID=$(id -u)
+GROUP_ID=$(id -g)
+RENDER_GID=$(getent group render | cut -d: -f3 || echo "990")
+VIDEO_GID=$(getent group video | cut -d: -f3 || echo "44")
+
+# Intel Arrow Lake-S iGPU is on card0 / renderD129 (RTX 3090 is card1 / renderD128)
+CARD_DEV="${JELLYFIN_CARD_DEV:-/dev/dri/card0}"
+RENDER_DEV="${JELLYFIN_RENDER_DEV:-/dev/dri/renderD129}"
+
+exec "$DOCKER_BIN" run \
+	--name "$CONTAINER_NAME" \
+	--rm \
+	--network host \
+	--user "${USER_ID}:${GROUP_ID}" \
+	--group-add "$RENDER_GID" \
+	--group-add "$VIDEO_GID" \
+	--device "${CARD_DEV}:${CARD_DEV}" \
+	--device "${RENDER_DEV}:${RENDER_DEV}" \
+	-e JELLYFIN_PublishedServerUrl="http://192.168.1.10:8096" \
+	-e TZ="UTC" \
+	-v "${CONFIG_DIR}:/config" \
+	-v "${CACHE_DIR}:/cache" \
+	-v "${MEDIA_DIR}:/media" \
+	"$IMAGE"
