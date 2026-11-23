@@ -65,7 +65,6 @@ ctop = "latest"
 "cloudflared" = "latest"
 "git-lfs" = "latest"
 "sops" = "latest"
-"npm:@openai/codex" = "latest"
 "npm:omniroute" = { version = "latest", allow_builds = [
 	"omniroute",
 	"better-sqlite3",
@@ -97,8 +96,8 @@ lazydocker = "latest"
 gdu = "latest"
 dua = "latest"
 "github:kunobi-ninja/kache" = "0.14.0"
-"aqua:moonrepo/moon" = "latest"
-codex = "latest"
+"npm:@openai/codex" = "0.169.0"
+rtk = "latest"
 
 [bootstrap.packages]
 # Ubuntu-only operating-system prerequisites and services.
