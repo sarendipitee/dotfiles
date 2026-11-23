@@ -152,3 +152,8 @@ alias stfu="osascript -e 'set volume output muted true'"
 alias pumpitup="osascript -e 'set volume 10'"
 
 alias week='date +%V'
+
+# Codex CLI on Linux: prevent hanging on locked Secret Service / GNOME Keyring
+if [[ "$OSTYPE" == linux* ]]; then
+	alias codex='DBUS_SESSION_BUS_ADDRESS= codex'
+fi
