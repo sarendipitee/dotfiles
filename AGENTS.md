@@ -87,7 +87,8 @@ Do not edit rendered files in `.claude/agents`, `.codex/agents`,
 `.config/kilo/agents`, `.config/opencode/agents`, `.omp/agent/agents`, or
 `.gemini/config/agents`. The `.gemini/config/agents` set is consumed by the
 Antigravity CLI (`agy`) through `~/.gemini/config/agents`; its global skills
-come from the repo `skills/` tree via `.gemini/antigravity-cli/skills`.
+come from the repo `skills/` tree via `.gemini/config/skills` (shared/remote-control)
+and `.gemini/antigravity-cli/skills` (CLI).
 
 ```bash
 node scripts/generate-ai-agents.mjs
