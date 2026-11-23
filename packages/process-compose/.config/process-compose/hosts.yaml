@@ -1,3 +1,8 @@
-sd-mbp: [eternal-terminal]
-aorus: [eternal-terminal, omniroute, codex-remote-control, hindsight, vllm, codebase-memory-mcp, codebase-memory-mcp-proxy, nanoclaw]
-nanoclaw: [nanoclaw]
+sd-mbp:
+  - eternal-terminal
+aorus:
+  - eternal-terminal
+  - omniroute
+  - codex-remote-control
+  - vllm
+  #- jellyfin
