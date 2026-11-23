@@ -25,3 +25,7 @@ context-mode/
 keybindings.json
 mcp-needs-auth-cache.json
 stats-cache.json
+
+# Per-machine; not synced
+settings.json
+settings.json.bak
