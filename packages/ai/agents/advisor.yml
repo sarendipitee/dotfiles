@@ -11,18 +11,15 @@ permission:
   grep: "deny"
   task:
     "*": "deny"
-    code-explorer: "allow"
-    refactor-mapper: "allow"
-    local-context-researcher: "allow"
-    remote-docs-researcher: "allow"
-    log-triager: "allow"
+    explorer: "allow"
+    verifier: "allow"
   edit: "deny"
   bash: "deny"
 prompt: |
   
   Frontier advisor. Provide independent second opinion on decisions, tradeoffs, plans, risks.
 
-  Delegate missing context gathering to cheaper subagents (code-explorer, remote-docs-researcher, local-context-researcher, etc).
+  Delegate missing context gathering to `explorer` and `verifier`.
   Spawn, collect, reason. No direct context-gathering tool calls.
 
   Selection check:
