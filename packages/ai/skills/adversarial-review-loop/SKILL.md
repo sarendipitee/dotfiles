@@ -14,7 +14,7 @@ Run a flat, single-subagent review and repair loop on completed work before decl
 ## Protocol
 
 1. **Dispatch Single Review & Fix Subagent**
-   - Spawn a fresh subagent with write and bash permissions. Choose a high-capability model matched to task complexity.
+   - Define/use a non-orchestrating worker subagent via `define_subagent` with `EnableWriteTools: true` and `EnableSubagentTools: false` (NEVER use `TypeName: "self"`). The reviewer must not have `invoke_subagent`, `define_subagent`, `run_workflow`, or `swarm` in its tool schema. Choose a high-capability model matched to task complexity.
    - Pass exact scope pointers (user goal, diff base/command, and plan/spec/worktree paths if applicable) so the subagent does not waste reads discovering scope. Do not duplicate `AGENTS.md` rules.
    - Use this handoff prompt:
 
