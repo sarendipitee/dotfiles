@@ -178,6 +178,8 @@ rtk = "latest"
 # types: cscreen, mdimagesizemdimporter, miniforge, qlimagesize, redis-stack-server.
 
 [bootstrap.repos]
+# Clones upstream main; on aorus, dotfiles-krouter builds and runs the local `live` branch.
+"~/projects/krouter" = { url = "https://github.com/sifxprime/krouter.git", ref = "main" }
 "~/projects/dotfiles" = { url = "https://github.com/sarendipitee/dotfiles.git", ref = "main" }
 
 [bootstrap.hooks.post-repos]
