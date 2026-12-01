@@ -13,9 +13,16 @@ Run a flat, single-subagent review and repair loop on completed work before decl
 
 ## Protocol
 
-1. **Dispatch Single Review & Fix Subagent**
+1. **Rebase Onto Base Branch Before Every Round**
+   - When working in a branch or worktree off a base/landing branch (`<base>`, e.g., `dev` or `main`), rebase onto `<base>` **before** Round 1 and **before** every subsequent round so the subagent never reviews stale code or unmerged conflicts:
+     - Checkpoint any uncommitted changes first (`git status --short`; commit a clean slice checkpoint per repo rules rather than discarding work).
+     - Fetch if tracking a remote, or check the local `<base>` ref (`git rev-list --count HEAD..<base>`). Uncommitted edits in another worktree on `<base>` never block `git rebase <base>`.
+     - If `<base>` moved ahead, run `git rebase <base>`, resolve all conflicts preserving both upstream `<base>` changes and this branch's intent, and re-run fast build, typecheck, and lint checks (plus affected UI proof recapture if UI code or specs changed) before dispatching the reviewer.
+     - Skip only when already on `<base>` or `<base>` is already an ancestor of `HEAD`.
+
+2. **Dispatch Single Review & Fix Subagent**
    - Define/use a non-orchestrating worker subagent via `define_subagent` with `EnableWriteTools: true` and `EnableSubagentTools: false` (NEVER use `TypeName: "self"`). The reviewer must not have `invoke_subagent`, `define_subagent`, `run_workflow`, or `swarm` in its tool schema. Choose a high-capability model matched to task complexity.
-   - Pass exact scope pointers (user goal, diff base/command, and plan/spec/worktree paths if applicable) so the subagent does not waste reads discovering scope. Do not duplicate `AGENTS.md` rules.
+   - Pass exact scope pointers (user goal, post-rebase diff base/command `git diff <base>...HEAD`, and plan/spec/worktree paths if applicable) so the subagent does not waste reads discovering scope. Do not duplicate `AGENTS.md` rules.
    - Use this handoff prompt:
 
 ```text
@@ -46,13 +53,13 @@ Exit conditions (only exit once your sweep is completely clean or genuinely bloc
 Important: DO NOT LOAD ANY SKILLS. DO NOT HAND OFF YOUR TASK TO A SUBAGENT. YOU _ARE_ THE SUBAGENT.
 ```
 
-1. **Evaluate Subagent Report**
-   - **`GREENLIGHT` (no issues or concerns remaining)**: Stop. Report that `GREENLIGHT` was achieved along with the checks run.
-   - **Substantive fixes applied**: Verify the edits fix real defects, missed requirements, regressions, contract breaks, or meaningful test gaps. If they do, spawn a fresh subagent for another pass over the latest diff.
+3. **Evaluate Subagent Report**
+   - **`GREENLIGHT` (no issues or concerns remaining)**: If `<base>` moved while the subagent ran, loop back to Step 1 to rebase and re-verify before landing; otherwise stop and report that `GREENLIGHT` was achieved along with the checks run.
+   - **Substantive fixes applied**: Verify the edits fix real defects, missed requirements, regressions, contract breaks, or meaningful test gaps. If they do, loop back to Step 1 (rebase onto `<base>` first) and spawn a fresh subagent for another pass over the latest diff.
    - **Diminishing returns / superfluous churn**: Stay vigilant after every round. You have full authority to stop the loop early when review subagents stop producing useful output (only cosmetic tweaks, nitpicks, speculative refactors, or low-value churn). Report explicitly that **no `GREENLIGHT` was achieved** because rounds hit diminishing returns, summarize the low-value changes made, and ask the user whether to continue.
    - **Blocker / Ambiguity**: Halt, state explicitly that **no `GREENLIGHT` was achieved**, report the blocker, and ask the user for clarification.
 
-2. **Loop Guardrails**
+4. **Loop Guardrails**
    - Maximum 5 rounds.
    - Stop immediately when a fresh subagent returns `GREENLIGHT` with zero code changes.
    - **Round cap reached without `GREENLIGHT`**: Never gloss over this or imply the review passed. State explicitly and prominently that **no `GREENLIGHT` was achieved and the 5-round cap was hit**, summarize the last round's changes and remaining unverified surface, and ask the user whether to run more rounds.
