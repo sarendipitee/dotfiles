@@ -2,7 +2,8 @@ sd-mbp:
   - eternal-terminal
 aorus:
   - eternal-terminal
-  - omniroute
+  - krouter
+  - krouter-proxy
   - codex-remote-control
   - vllm
   #- jellyfin

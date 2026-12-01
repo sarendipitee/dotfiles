@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+fatal() {
+  printf 'dotfiles-krouter: %s\n' "$*" >&2
+  exit 1
+}
+
+file_sha256() {
+  local target="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$target" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$target" | awk '{print $1}'
+  else
+    fatal 'sha256sum or shasum is required'
+  fi
+}
+
+mise_bin="$HOME/.local/bin/mise"
+[[ "$(id -u)" != 0 ]] || fatal 'refusing to run as root'
+[[ -x "$mise_bin" ]] || fatal "Mise executable is missing or not executable: $mise_bin"
+command -v git >/dev/null 2>&1 || fatal 'git is required'
+
+krouter_dir="${KROUTER_DIR:-$HOME/projects/krouter}"
+krouter_branch="${KROUTER_BRANCH:-live}"
+[[ -d "$krouter_dir" ]] || fatal "kRouter repository missing: $krouter_dir"
+git -C "$krouter_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
+  fatal "kRouter directory is not a git repository: $krouter_dir"
+
+current_branch="$(git -C "$krouter_dir" symbolic-ref --short HEAD 2>/dev/null || true)"
+worktree_status="$(git -C "$krouter_dir" status --porcelain)"
+if [[ "$current_branch" != "$krouter_branch" ]]; then
+  [[ -z "$worktree_status" ]] ||
+    fatal "$krouter_dir is on '${current_branch:-detached}' with uncommitted changes; refusing to switch to '$krouter_branch'"
+  git -C "$krouter_dir" show-ref --verify --quiet "refs/heads/$krouter_branch" ||
+    fatal "kRouter branch '$krouter_branch' does not exist in $krouter_dir"
+  printf 'dotfiles-krouter: checking out %s in %s\n' "$krouter_branch" "$krouter_dir" >&2
+  git -C "$krouter_dir" checkout "$krouter_branch" >&2
+  worktree_status="$(git -C "$krouter_dir" status --porcelain)"
+fi
+
+deps_stamp="$krouter_dir/node_modules/.dotfiles-lock-sha"
+lock_file="$krouter_dir/package-lock.json"
+if [[ -f "$lock_file" ]]; then
+  lock_sha="$(file_sha256 "$lock_file")"
+  install_cmd=(npm ci)
+else
+  lock_sha="$(file_sha256 "$krouter_dir/package.json")"
+  install_cmd=(npm install)
+fi
+
+if [[ ! -d "$krouter_dir/node_modules" || "$(cat "$deps_stamp" 2>/dev/null || true)" != "$lock_sha" ]]; then
+  printf 'dotfiles-krouter: installing dependencies in %s\n' "$krouter_dir" >&2
+  (cd "$krouter_dir" && env -u NODE_ENV "$mise_bin" exec -- "${install_cmd[@]}")
+  printf '%s\n' "$lock_sha" > "$deps_stamp"
+fi
+
+standalone_dir="$krouter_dir/.next/standalone"
+server_script="$standalone_dir/custom-server.js"
+build_stamp="$standalone_dir/.dotfiles-build-rev"
+head_sha="$(git -C "$krouter_dir" rev-parse HEAD)"
+expected_build_rev="${krouter_branch}:${head_sha}"
+
+needs_build=false
+if [[ "${KROUTER_FORCE_BUILD:-0}" == "1" || ! -f "$server_script" || -n "$worktree_status" ]]; then
+  needs_build=true
+elif [[ "$(cat "$build_stamp" 2>/dev/null || true)" != "$expected_build_rev" ]]; then
+  needs_build=true
+fi
+
+if [[ "$needs_build" == true ]]; then
+  printf 'dotfiles-krouter: building %s (%s) from source\n' "$krouter_branch" "${head_sha:0:7}" >&2
+  rm -rf "$standalone_dir"
+  (cd "$krouter_dir" && env -u NODE_ENV "$mise_bin" exec -- npm run build:deploy)
+  [[ -f "$server_script" ]] || fatal "kRouter build finished without $server_script"
+  if [[ -z "$worktree_status" ]]; then
+    printf '%s\n' "$expected_build_rev" > "$build_stamp"
+  fi
+fi
+
+data_dir="${DATA_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/krouter}"
+mkdir -p "$data_dir"
+export DATA_DIR="$data_dir"
+export PORT="${KROUTER_PORT:-20128}"
+export HOSTNAME="${KROUTER_HOST:-0.0.0.0}"
+export NODE_ENV="production"
+if [[ -d "$data_dir/runtime/node_modules" ]]; then
+  export NODE_PATH="${data_dir}/runtime/node_modules${NODE_PATH:+:${NODE_PATH}}"
+fi
+
+cd "$standalone_dir"
+exec "$mise_bin" exec -- node --max-old-space-size=6144 "$server_script" "$@"

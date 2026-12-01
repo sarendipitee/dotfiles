@@ -9,6 +9,49 @@ processes:
       restart: always
       backoff_seconds: 5
 
+  krouter:
+    description: kRouter AI gateway server (source build on live branch)
+    command: exec ${HOME}/.local/bin/dotfiles-krouter
+    environment:
+      - "DATA_DIR=${XDG_STATE_HOME}/krouter"
+      - "KROUTER_BRANCH=live"
+    availability:
+      restart: always
+      backoff_seconds: 5
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 20128
+        path: /api/health
+      initial_delay_seconds: 5
+      period_seconds: 10
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 60
+
+  krouter-proxy:
+    description: kRouter MITM proxy capture listener
+    command: exec ${HOME}/.local/bin/dotfiles-krouter-proxy
+    environment:
+      - "DATA_DIR=${XDG_STATE_HOME}/krouter"
+      - "KROUTER_BRANCH=live"
+    depends_on:
+      krouter:
+        condition: process_healthy
+    availability:
+      restart: always
+      backoff_seconds: 5
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 20129
+        path: /_krouter_proxy_health
+      initial_delay_seconds: 2
+      period_seconds: 10
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 60
+
   omniroute:
     description: OmniRoute server
     command: exec ${HOME}/.local/bin/dotfiles-omniroute serve --no-open --no-recovery

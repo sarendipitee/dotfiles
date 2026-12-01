@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+fatal() {
+  printf 'dotfiles-krouter-proxy: %s\n' "$*" >&2
+  exit 1
+}
+
+mise_bin="$HOME/.local/bin/mise"
+[[ "$(id -u)" != 0 ]] || fatal 'refusing to run as root'
+[[ -x "$mise_bin" ]] || fatal "Mise executable is missing or not executable: $mise_bin"
+
+krouter_dir="${KROUTER_DIR:-$HOME/projects/krouter}"
+krouter_branch="${KROUTER_BRANCH:-live}"
+if command -v git >/dev/null 2>&1 && git -C "$krouter_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  current_branch="$(git -C "$krouter_dir" symbolic-ref --short HEAD 2>/dev/null || true)"
+  [[ "$current_branch" == "$krouter_branch" ]] ||
+    fatal "kRouter repository must be on '$krouter_branch' (currently '${current_branch:-detached}')"
+fi
+proxy_script="$krouter_dir/src/mitm/proxy.js"
+[[ -f "$proxy_script" ]] || fatal "kRouter proxy.js missing under $krouter_dir"
+
+data_dir="${DATA_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/krouter}"
+mitm_dir="$data_dir/mitm"
+mkdir -p "$mitm_dir"
+
+if [[ ! -s "$mitm_dir/rootCA.key" || ! -s "$mitm_dir/rootCA.crt" ]]; then
+  NODE_PATH="$krouter_dir/node_modules" "$mise_bin" exec -- node - "$mitm_dir" <<'NODE'
+const fs = require("node:fs");
+const path = require("node:path");
+const forge = require("node-forge");
+
+const mitmDir = process.argv[2];
+const keyPath = path.join(mitmDir, "rootCA.key");
+const certPath = path.join(mitmDir, "rootCA.crt");
+
+const keys = forge.pki.rsa.generateKeyPair(2048);
+const cert = forge.pki.createCertificate();
+cert.publicKey = keys.publicKey;
+cert.serialNumber = "01";
+cert.validity.notBefore = new Date();
+cert.validity.notAfter = new Date();
+cert.validity.notAfter.setFullYear(cert.validity.notBefore.getFullYear() + 10);
+
+const attrs = [
+  { name: "commonName", value: "9Router MITM Root CA" },
+  { name: "organizationName", value: "kRouter" },
+  { name: "countryName", value: "US" },
+];
+cert.setSubject(attrs);
+cert.setIssuer(attrs);
+cert.setExtensions([
+  { name: "basicConstraints", cA: true, critical: true },
+  { name: "keyUsage", keyCertSign: true, cRLSign: true, critical: true },
+  { name: "subjectKeyIdentifier" },
+]);
+cert.sign(keys.privateKey, forge.md.sha256.create());
+
+fs.writeFileSync(keyPath, forge.pki.privateKeyToPem(keys.privateKey), { mode: 0o600 });
+fs.writeFileSync(certPath, forge.pki.certificateToPem(cert), { mode: 0o644 });
+NODE
+fi
+
+proxy_env="$data_dir/proxy.env"
+if [[ -f "$proxy_env" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$proxy_env"
+  set +a
+fi
+
+export DATA_DIR="$data_dir"
+export MITM_PROXY_PORT="${MITM_PROXY_PORT:-20129}"
+export MITM_ROUTER_BASE="${MITM_ROUTER_BASE:-http://127.0.0.1:20128}"
+export ROUTER_API_KEY="${ROUTER_API_KEY:-sk_krouter}"
+
+cd "$krouter_dir"
+exec "$mise_bin" exec -- node "$proxy_script"
