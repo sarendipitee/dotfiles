@@ -79,16 +79,32 @@ Process definitions live in
 
 ```yaml
 sd-mbp: [eternal-terminal]
-aorus: [eternal-terminal, omniroute, codex-remote-control, hindsight]
+aorus: [eternal-terminal, krouter, krouter-proxy, codex-remote-control, vllm]
 ```
 
 Eternal Terminal runs on every declared host and accepts inbound TCP connections
 on port 2022. Allow that port through the host firewall and Tailscale policy for
 clients that need access.
 
-OmniRoute runs only on `aorus`, binds to `127.0.0.1:20128`, and reports health at
-`http://127.0.0.1:20128/api/monitoring/health`. Its database, generated files,
-and durable `.env` live under
+kRouter runs only on `aorus` under the single `dotfiles-process-compose.service`
+supervisor (no separate systemd service or `krouter -t` daemon). It builds and
+launches from source out of `~/projects/krouter` on the `live` integration
+branch (`KROUTER_BRANCH=live`). `packages/mise/.config/mise/config.toml` clones
+`~/projects/krouter` at upstream `main` for initial bootstrap; `dotfiles-krouter`
+verifies or checks out `live` (refusing if uncommitted changes exist on another
+branch), runs `npm ci` when `package-lock.json` changes, rebuilds `.next/standalone`
+via `npm run build:deploy` when missing, dirty, or out of date with `live` `HEAD`,
+and starts `.next/standalone/custom-server.js` on `0.0.0.0:20128` (health at
+`http://127.0.0.1:20128/api/health`). `krouter-proxy` waits for `krouter` health
+and runs `src/mitm/proxy.js` from the same `live` checkout on `127.0.0.1:20129`
+(`/_krouter_proxy_health`), paired with `~/.local/share/krouter-agent-bridge/bin/agy`
+on `PATH`. Runtime data, SQLite DBs, secrets, and MITM certificates live under
+`${XDG_STATE_HOME:-$HOME/.local/state}/krouter` (`DATA_DIR`) and must never be
+committed.
+
+OmniRoute remains configured in `process-compose.yaml` for legacy `aorus`
+migration and fallback. When enabled, its database, generated files, and
+durable `.env` live under
 `${XDG_STATE_HOME:-$HOME/.local/state}/omniroute` and must never be committed.
 Bootstrap seeds that `.env` from OmniRoute's package-generated `.env` once,
 then preserves it across Mise upgrades. Existing durable values always win
