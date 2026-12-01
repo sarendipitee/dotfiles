@@ -11,6 +11,7 @@ if [[ -n ${FLOX_ENV-} ]]; then
 fi
 
 path=(
+	"$HOME/.local/share/krouter-agent-bridge/bin"
 	"$HOME/.local/bin"
 	"$HOME/.my/bin"
 	"$HOME/.my/scripts"
