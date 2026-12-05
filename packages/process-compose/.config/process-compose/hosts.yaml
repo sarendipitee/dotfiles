@@ -1,5 +1,6 @@
 sd-mbp:
   - eternal-terminal
+  - omniroute-agent-bridge
 aorus:
   - eternal-terminal
   - krouter

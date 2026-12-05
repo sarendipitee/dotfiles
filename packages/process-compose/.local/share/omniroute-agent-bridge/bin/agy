@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+real_agy=""
+for candidate in "$HOME/.local/bin/agy" "$HOME/.gemini/bin/agy"; do
+  if [[ -x "$candidate" ]]; then
+    real_agy="$candidate"
+    break
+  fi
+done
+
+if [[ -z "$real_agy" ]]; then
+  printf 'agy wrapper: missing real agy binary under ~/.local/bin or ~/.gemini/bin\n' >&2
+  exit 127
+fi
+
+bridge_reachable() {
+  local port="$1"
+  if command -v nc >/dev/null 2>&1; then
+    nc -z 127.0.0.1 "$port" >/dev/null 2>&1
+    return $?
+  fi
+  (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null && {
+    exec 3>&-
+    return 0
+  }
+  return 1
+}
+
+bridge_port="${OMNIROUTE_AGENT_BRIDGE_PORT:-20129}"
+if [[ "${OMNIROUTE_AGY_DIRECT:-0}" != "1" ]] && bridge_reachable "$bridge_port"; then
+  export HTTPS_PROXY="http://127.0.0.1:${bridge_port}"
+  export https_proxy="http://127.0.0.1:${bridge_port}"
+  export NO_PROXY="${NO_PROXY:+${NO_PROXY},}127.0.0.1,localhost,::1"
+  export no_proxy="${no_proxy:+${no_proxy},}127.0.0.1,localhost,::1"
+
+  data_dir="${DATA_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omniroute}"
+  mitm_ca="$data_dir/mitm/ca.crt"
+  if [[ -r /etc/ssl/certs/ca-certificates.crt ]]; then
+    export SSL_CERT_FILE="/etc/ssl/certs/ca-certificates.crt"
+  elif [[ -r /etc/ssl/cert.pem && -r "$mitm_ca" ]]; then
+    ca_bundle="$data_dir/mitm/ca-bundle.pem"
+    if [[ ! -r "$ca_bundle" || "$mitm_ca" -nt "$ca_bundle" || /etc/ssl/cert.pem -nt "$ca_bundle" ]]; then
+      tmp_bundle="${ca_bundle}.tmp.$$"
+      cat /etc/ssl/cert.pem "$mitm_ca" > "$tmp_bundle"
+      chmod 0644 "$tmp_bundle"
+      mv -f "$tmp_bundle" "$ca_bundle"
+    fi
+    export SSL_CERT_FILE="$ca_bundle"
+  fi
+fi
+
+exec "$real_agy" "$@"

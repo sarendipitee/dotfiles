@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+fatal() {
+  printf 'dotfiles-omniroute-agent-bridge: %s\n' "$*" >&2
+  exit 1
+}
+
+mise_bin="$HOME/.local/bin/mise"
+[[ "$(id -u)" != 0 ]] || fatal 'refusing to run as root'
+[[ -x "$mise_bin" ]] || fatal "Mise executable is missing or not executable: $mise_bin"
+
+install_dir=$("$mise_bin" where npm:omniroute) || fatal 'cannot resolve OmniRoute installation'
+package_dir="$install_dir/lib/node_modules/omniroute"
+[[ -d "$package_dir" ]] || fatal "OmniRoute package dir missing: $package_dir"
+[[ -f "$package_dir/src/mitm/server.cjs" ]] || fatal "AgentBridge server.cjs missing under $package_dir"
+
+data_dir="${DATA_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omniroute}"
+[[ -f "$data_dir/mitm/ca.crt" && -f "$data_dir/mitm/ca.key" ]] ||
+  fatal "AgentBridge root CA missing under $data_dir/mitm"
+
+shim_script="$HOME/.local/share/omniroute-agent-bridge/connect-shim.mjs"
+[[ -f "$shim_script" ]] || fatal "CONNECT shim missing: $shim_script"
+
+bridge_env="$data_dir/agent-bridge.env"
+if [[ -f "$bridge_env" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$bridge_env"
+  set +a
+fi
+
+export OMNIROUTE_PACKAGE_DIR="$package_dir"
+export DATA_DIR="$data_dir"
+export BRIDGE_PROXY_PORT="${BRIDGE_PROXY_PORT:-20129}"
+export MITM_LOCAL_PORT="${MITM_LOCAL_PORT:-20130}"
+export OMNIROUTE_BASE_URL="${OMNIROUTE_BASE_URL:-http://127.0.0.1:20128}"
+export ROUTER_API_KEY="${ROUTER_API_KEY:-sk-omniroute-bridge-local}"
+
+exec "$mise_bin" exec -- node "$shim_script"
