@@ -80,7 +80,7 @@ Keep every section concise and concrete; omit subsections only when genuinely N/
 
 ## Plan Validation Gate (1–2 Capped Passes)
 
-Never run `adversarial-review-loop` on a plan. Use a read-only architecture reviewer (`EnableWriteTools: false`, `EnableSubagentTools: false`) with a hard 2-pass cap:
+Never run `adversarial-review-loop` on a plan. Use a read-only architecture reviewer with a hard 2-pass cap:
 
 - **Trivial / single-module plans**: 0 review passes. Resolve open decisions and start implementation.
 - **Non-trivial / multi-subsystem plans**: Run **Pass 1** (mandatory).
@@ -89,15 +89,17 @@ Never run `adversarial-review-loop` on a plan. Use a read-only architecture revi
 ### Reviewer Handoff Prompt
 
 ```text
-Review this plan read-only: <plan-path>.
-Do NOT edit files. Report ONLY plan-blocking defects that a compiler or typechecker will NOT catch during implementation.
+Review this plan read-only against the user goal: "<goal>" (plan: <plan-path>).
+Do NOT edit files. Spot-check load-bearing repository claims (schemas, auth guards, wire contracts) and run targeted grep/codegraph checks for missed silent consumers; do not exhaustively read typed call sites.
+Report ONLY plan-blocking defects that a compiler or typechecker will NOT catch during implementation.
 
 Audit strictly for:
-1. Schema/migration invariants, lock/backfill/data-loss hazards, and state-machine lineage bugs.
-2. Auth/tenant/policy holes (including missing default-deny or cross-tenant rows) and leaks across isolated subsystems.
-3. Unmapped silent consumers (raw SQL/queries, auth policies, strict wire/JSON schemas, background jobs, sync/exports/reporting) lacking an acceptance row (`A1..An`).
-4. Mixed-version / deploy-order incompatibilities and missing TDD acceptance assertions.
-5. Overlapping slice ownership or unassigned shared files across parallel waves.
+1. Unmet or misread user goals/constraints and false repository premises (assumed constraints, guards, or contracts contradicted by source).
+2. Schema/migration invariants, lock/backfill/data-loss hazards, and state-machine lineage bugs.
+3. Auth/tenant/policy holes (including missing default-deny or cross-tenant rows) and leaks across isolated subsystems.
+4. Unmapped silent consumers (raw SQL/queries, auth policies, strict wire/JSON schemas, background jobs, sync/exports/reporting) lacking an acceptance row (`A1..An`).
+5. Mixed-version / deploy-order incompatibilities and missing TDD acceptance assertions.
+6. Overlapping slice ownership or unassigned shared files across parallel waves.
 
 Explicitly IGNORE (do not report):
 - Typed call sites (nullable fields, struct/DTO refactors, method signatures) the compiler will flag.
