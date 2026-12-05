@@ -225,10 +225,6 @@ dkill() {
 	docker kill $(dpg $1)
 }
 
-dsh() {
-	docker exec -it $(dpg $1) /bin/sh
-}
-
 dlog() {
 	docker logs -f $(docker ps | \grep "$1" | cut -f1 -d" ")
 }
@@ -291,4 +287,12 @@ osc52() {
 
   # Send OSC 52 sequence to the terminal
   printf '\e]52;c;%s\a' "$b64" > /dev/tty
+}
+
+dsh() {
+	if [ "$#" -eq 0 ]; then
+		command dsh --profile dsh-tui
+	else
+		command dsh "$@"
+	fi
 }

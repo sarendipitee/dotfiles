@@ -1,0 +1,395 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: false
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@deeptrial/dsh-bash-rtk':
+        specifier: ^0.1.1
+        version: 0.1.1
+      dsh-better-edit:
+        specifier: ^1.4.0
+        version: 1.4.0
+      dsh-compaction-cacheaware:
+        specifier: ^0.1.11
+        version: 0.1.11(@deepseek-ai/schemastery@3.19.0)
+      dsh-context-lens:
+        specifier: ^0.3.1
+        version: 0.3.1
+      dsh-openrouter-providers:
+        specifier: ^1.8.2
+        version: 1.8.2
+      dsh-plugin-codegraph:
+        specifier: ^0.6.5
+        version: 0.6.5
+      dsh-plugin-save-token:
+        specifier: ^2.4.1
+        version: 2.4.1
+
+packages:
+
+  '@borewit/text-codec@0.2.3':
+    resolution: {integrity: sha512-49CycTz1aAZmvFcwkeFyhud1HUmRIB5Tabf7ALV+VA4Iu85MTfz2cUwzPagMFAdVBvrWdkCxG67I30tUwwpKsw==}
+
+  '@deepseek-ai/cosmokit@1.9.0':
+    resolution: {integrity: sha512-5O1S53mZiJyZYcvxxD0Qv1EY7qFPSxbGyD8CbVK6gw7W9FvcXZj2YIX1ZkOqyQQ3Xt2rFkZDHJv0+V3Zmmp8CA==}
+
+  '@deepseek-ai/schemastery@3.19.0':
+    resolution: {integrity: sha512-bDXoYQa7ghAhmdYD5VPlzKxEzJV/aKkz5l4V5h1u06z8GAPN1ROewSjvR9WiXhpa52E9fng8lpH5QdCRIQgnyQ==}
+
+  '@deeptrial/dsh-bash-rtk@0.1.1':
+    resolution: {integrity: sha512-GMrKbue2PJiSa80JfXyg+qmNAefaF02mLf2Kt2urPLahJSQxJJDKrMRe6QaO8VHVaKN1Qp6LIo6iiBn7J+ZNPg==}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      '@deepseek-ai/dsh-bash-local': 0.0.1-rc.1
+      '@deepseek-ai/dsh-bash-sandbox': 0.0.1-rc.1
+      '@deepseek-ai/dsh-shell': 0.0.1-rc.5
+    peerDependenciesMeta:
+      '@deepseek-ai/dsh-bash-local':
+        optional: true
+      '@deepseek-ai/dsh-bash-sandbox':
+        optional: true
+      '@deepseek-ai/dsh-shell':
+        optional: true
+
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  '@tokenizer/inflate@0.4.1':
+    resolution: {integrity: sha512-2mAv+8pkG6GIZiF1kNg1jAjh27IDxEPKwdGul3snfztFerfPGI1LjDezZp3i7BElXompqEtPmoPx6c2wgtWsOA==}
+    engines: {node: '>=18'}
+
+  '@tokenizer/token@0.3.0':
+    resolution: {integrity: sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A==}
+
+  chardet@2.2.0:
+    resolution: {integrity: sha512-rddelWYNPRrXq6PtNEN2S3f6t9ILzvqaN5pVgi4kqt9jHQaXIial9PznB5iSPVlQSLNaaH22ItWz3EJtQ10+OA==}
+
+  debug@4.4.3:
+    resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
+    engines: {node: '>=6.0'}
+    peerDependencies:
+      supports-color: '*'
+    peerDependenciesMeta:
+      supports-color:
+        optional: true
+
+  diff@8.0.4:
+    resolution: {integrity: sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==}
+    engines: {node: '>=0.3.1'}
+
+  dsh-better-edit@1.4.0:
+    resolution: {integrity: sha512-KD6hKgd6K3ynUblVuNBflVMxbTAkYMoFP5OTf3skZc69BZInAFnm2+JIa/J8PqQAyjsfIv7P4+Ur6kGX1nFwVw==}
+    engines: {node: '>=24'}
+
+  dsh-compaction-cacheaware@0.1.11:
+    resolution: {integrity: sha512-sCI2mEMcFTooANVrABtzZNuZLUBJR4yHCxiDRpcF8KWBBdCW7Nmev17lA7SG3G97sHGbSqgXPjqolohgtIpejw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/dsh-agent': ^0.1.0-rc.6
+      '@deepseek-ai/dsh-commands': ^0.1.0-rc.6
+      '@deepseek-ai/dsh-compaction': ^0.1.0-rc.6
+      '@deepseek-ai/dsh-compaction-tool-result-pruner': '*'
+      '@deepseek-ai/dsh-llm': ^0.1.0-rc.6
+      '@deepseek-ai/dsh-session': ^0.1.0-rc.6
+      '@deepseek-ai/dsh-token-meter': ^0.1.0-rc.6
+      '@deepseek-ai/schemastery': ^3.0.0
+    peerDependenciesMeta:
+      '@deepseek-ai/dsh-compaction-tool-result-pruner':
+        optional: true
+
+  dsh-context-lens@0.3.1:
+    resolution: {integrity: sha512-Kfg3T6d6qhwi/qLVVRNKFxhcGWG7QUNhDjWG3HZw5A6sxws3ZNInCnx67JileueU+UDmRsapIXFLVDMO6MhfqA==}
+    engines: {node: '>=20.19.0'}
+
+  dsh-openrouter-providers@1.8.2:
+    resolution: {integrity: sha512-7EdU/0KmXKzIoWfdp9aOEgvGbDVT+QS9JbtoKfkSxWCeRHM2Sk6IGNC0YoZl8c2RlGP677iui9BtQhEdvcZ1wg==}
+    engines: {dsh: '>=0.1.5-rc.1 <0.3.0', node: '>=22'}
+    peerDependencies:
+      '@deepseek-ai/cordis': ^4.0.1
+
+  dsh-plugin-codegraph-indexer-darwin-arm64@0.6.5:
+    resolution: {integrity: sha512-xeuZhC7jHPxzgj7q5bb3W24SufhV+DFweJHoRRLKLBLJc+50Dz24dCR/HNg/AhIPUg5Dcz+aNt5wHcx0aasP8Q==}
+    cpu: [arm64]
+    os: [darwin]
+
+  dsh-plugin-codegraph-indexer-darwin-x64@0.6.5:
+    resolution: {integrity: sha512-NMT2XR+Ja/XzRYvftyABIel4gFr3VNftEWGpGSJ/RdWenEh6P48T1t1ANyqHr4mh2pxSMgub0HbH2RZop+F5+g==}
+    cpu: [x64]
+    os: [darwin]
+
+  dsh-plugin-codegraph-indexer-linux-arm64-gnu@0.6.5:
+    resolution: {integrity: sha512-qAk+HvVdrLXZ068w7rtqC5pmzEJ4vfnUb+QzbxgW6GgrYq9FTS5dDqXCNVVv8Nniw+HlEwUKt8QQ7IQYjZdefg==}
+    cpu: [arm64]
+    os: [linux]
+
+  dsh-plugin-codegraph-indexer-linux-x64-gnu@0.6.5:
+    resolution: {integrity: sha512-wsYpZYRO4G+QrcS7siwqaFe1o6yeIlfJUtattCB6xsoCUx5WpW0tYaR9YIDKptPwHMyJ+BbRNEmIkcvpm0UNKA==}
+    cpu: [x64]
+    os: [linux]
+
+  dsh-plugin-codegraph-indexer-win32-x64-msvc@0.6.5:
+    resolution: {integrity: sha512-xaW2D7hGwd//fbvxRfpA3Z8QvuYJVjM5kD+HQycqgmowk3g7RRkVnYB5e25gTJzmv0TjdiBjsL779C+swVha1g==}
+    cpu: [x64]
+    os: [win32]
+
+  dsh-plugin-codegraph-panel@0.6.5:
+    resolution: {integrity: sha512-d2ACsEWqx6QfaYl2cWEPdM5wUyb7qQGH9vafpy3aZ8WYsgVPydeJvjaF1ORO9V7AmwZfS4hbKpongcX70NJ+HA==}
+    peerDependencies:
+      react: '>=18'
+
+  dsh-plugin-codegraph-service@0.6.5:
+    resolution: {integrity: sha512-DNTMB+RJInE84Ep5cqvxShvOm+wKxsRWRrKCO0pNwHBM8r5CjmR/KcEXP7TE3T5/A6urdhdYiAhyQyXiNI+gjw==}
+    peerDependencies:
+      '@deepseek-ai/cordis': '>=4.0.1'
+      '@deepseek-ai/dsh-brand': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-invariants': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-llm': '>=0.1.0-rc.6'
+
+  dsh-plugin-codegraph-sqlite@0.6.5:
+    resolution: {integrity: sha512-OMlOupA2xnbCO9hdMRyxBDYyYVN280r9+B1GBP464k+PtAn3lbsD1v3R73XjaN3fJaauguGcwvV2GNgPJl4YSw==}
+    peerDependencies:
+      '@deepseek-ai/cordis': '>=4.0.1'
+      '@deepseek-ai/dsh-invariants': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-llm': '>=0.1.0-rc.6'
+
+  dsh-plugin-codegraph-tool@0.6.5:
+    resolution: {integrity: sha512-aqY+ePyoWRHH2KkS3iXn4tQdLg18frk9/WaMmuKASiurjtu38G5CWN/khvplz+BEMEqh8U0CN8mpLJQQyQpR/g==}
+    peerDependencies:
+      '@deepseek-ai/cordis': '>=4.0.1'
+      '@deepseek-ai/dsh-fs': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-invariants': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-llm': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-system-prompt': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-timeout': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-tools': '>=0.1.0-rc.6'
+
+  dsh-plugin-codegraph-tree-sitter@0.6.5:
+    resolution: {integrity: sha512-/PEXtg9S4yDymrXQ8eEMpzewc3P1ARpl8FpeBGewJY2pvWfH8uXM1wOSPcKWlhlS7cvn3r1Xj7M+1e5lcmv7bw==}
+    peerDependencies:
+      '@deepseek-ai/cordis': '>=4.0.1'
+      '@deepseek-ai/dsh-fs': '>=0.1.0-rc.6'
+      '@deepseek-ai/dsh-invariants': '>=0.1.0-rc.6'
+
+  dsh-plugin-codegraph@0.6.5:
+    resolution: {integrity: sha512-pS/nP1E6FWDHFIIEUAFczM7jSo9SF5u4UfDm9mBf7SmIdEvTd3XzoEfSLigZj82iqnmWFGeE+rhAMuS94OYfQw==}
+
+  dsh-plugin-save-token@2.4.1:
+    resolution: {integrity: sha512-l4nGT8aVzOcLdDT9su7hSY4shwl9gAkXQU+HQs/yNV30TPW9o5+Z6JJBqAlP+wiUQn82t4YF4LRiHFa92h18MA==}
+    engines: {node: '>=18'}
+
+  file-type@21.3.4:
+    resolution: {integrity: sha512-Ievi/yy8DS3ygGvT47PjSfdFoX+2isQueoYP1cntFW1JLYAuS4GD7NUPGg4zv2iZfV52uDyk5w5Z0TdpRS6Q1g==}
+    engines: {node: '>=20'}
+
+  iconv-lite@0.6.3:
+    resolution: {integrity: sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw==}
+    engines: {node: '>=0.10.0'}
+
+  ieee754@1.2.1:
+    resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
+
+  ms@2.1.3:
+    resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+
+  safer-buffer@2.1.2:
+    resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
+
+  strtok3@10.8.0:
+    resolution: {integrity: sha512-e6bW3fD6V01DPmcbLfNtn0cjsiHvTKS/hivgbzqYMfHb/nLes4QQ0H5QBxlkPQayF4xv08AvlSgptGwN86Eemw==}
+    engines: {node: '>=18'}
+
+  token-types@6.2.0:
+    resolution: {integrity: sha512-s9euYHM//T3loJtbNUYdbAzsMlvKBeRS+XCLFy+UGosMQH19Hwjap5k19i4PPAEJJBsVIpMpVTxl4fIqCuNfUg==}
+    engines: {node: '>=14.16'}
+
+  tree-sitter-wasms@0.1.13:
+    resolution: {integrity: sha512-wT+cR6DwaIz80/vho3AvSF0N4txuNx/5bcRKoXouOfClpxh/qqrF4URNLQXbbt8MaAxeksZcZd1j8gcGjc+QxQ==}
+
+  uint8array-extras@1.6.0:
+    resolution: {integrity: sha512-8iAasVS4wUx0gPLjH8Xtz2PeDzTSiy8QiLGu2DT3X5GU+egFEQhpnbtkehbAwjvDcxIERmCYcysiODFmE3Ud0Q==}
+    engines: {node: '>=18'}
+
+  web-tree-sitter@0.25.10:
+    resolution: {integrity: sha512-Y09sF44/13XvgVKgO2cNDw5rGk6s26MgoZPXLESvMXeefBf7i6/73eFurre0IsTW6E14Y0ArIzhUMmjoc7xyzA==}
+    peerDependencies:
+      '@types/emscripten': ^1.40.0
+    peerDependenciesMeta:
+      '@types/emscripten':
+        optional: true
+
+  xxhash-wasm@1.1.0:
+    resolution: {integrity: sha512-147y/6YNh+tlp6nd/2pWq38i9h6mz/EuQ6njIrmW8D1BS5nCqs0P6DG+m6zTGnNz5I+uhZ0SHxBs9BsPrwcKDA==}
+
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
+snapshots:
+
+  '@borewit/text-codec@0.2.3': {}
+
+  '@deepseek-ai/cosmokit@1.9.0': {}
+
+  '@deepseek-ai/schemastery@3.19.0':
+    dependencies:
+      '@deepseek-ai/cosmokit': 1.9.0
+      '@standard-schema/spec': 1.1.0
+
+  '@deeptrial/dsh-bash-rtk@0.1.1': {}
+
+  '@standard-schema/spec@1.1.0': {}
+
+  '@tokenizer/inflate@0.4.1':
+    dependencies:
+      debug: 4.4.3
+      token-types: 6.2.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@tokenizer/token@0.3.0': {}
+
+  chardet@2.2.0:
+    optional: true
+
+  debug@4.4.3:
+    dependencies:
+      ms: 2.1.3
+
+  diff@8.0.4: {}
+
+  dsh-better-edit@1.4.0:
+    dependencies:
+      diff: 8.0.4
+      file-type: 21.3.4
+      iconv-lite: 0.6.3
+      xxhash-wasm: 1.1.0
+      zod: 4.6.7
+    optionalDependencies:
+      chardet: 2.2.0
+    transitivePeerDependencies:
+      - supports-color
+
+  dsh-compaction-cacheaware@0.1.11(@deepseek-ai/schemastery@3.19.0):
+    dependencies:
+      '@deepseek-ai/schemastery': 3.19.0
+
+  dsh-context-lens@0.3.1:
+    dependencies:
+      zod: 4.6.7
+
+  dsh-openrouter-providers@1.8.2: {}
+
+  dsh-plugin-codegraph-indexer-darwin-arm64@0.6.5:
+    optional: true
+
+  dsh-plugin-codegraph-indexer-darwin-x64@0.6.5:
+    optional: true
+
+  dsh-plugin-codegraph-indexer-linux-arm64-gnu@0.6.5:
+    optional: true
+
+  dsh-plugin-codegraph-indexer-linux-x64-gnu@0.6.5:
+    optional: true
+
+  dsh-plugin-codegraph-indexer-win32-x64-msvc@0.6.5:
+    optional: true
+
+  dsh-plugin-codegraph-panel@0.6.5: {}
+
+  dsh-plugin-codegraph-service@0.6.5: {}
+
+  dsh-plugin-codegraph-sqlite@0.6.5:
+    dependencies:
+      '@deepseek-ai/schemastery': 3.19.0
+      dsh-plugin-codegraph-service: 0.6.5
+    transitivePeerDependencies:
+      - '@deepseek-ai/dsh-brand'
+
+  dsh-plugin-codegraph-tool@0.6.5:
+    dependencies:
+      '@deepseek-ai/schemastery': 3.19.0
+      dsh-plugin-codegraph-service: 0.6.5
+    transitivePeerDependencies:
+      - '@deepseek-ai/dsh-brand'
+
+  dsh-plugin-codegraph-tree-sitter@0.6.5:
+    dependencies:
+      '@deepseek-ai/schemastery': 3.19.0
+      dsh-plugin-codegraph-service: 0.6.5
+      tree-sitter-wasms: 0.1.13
+      web-tree-sitter: 0.25.10
+    optionalDependencies:
+      dsh-plugin-codegraph-indexer-darwin-arm64: 0.6.5
+      dsh-plugin-codegraph-indexer-darwin-x64: 0.6.5
+      dsh-plugin-codegraph-indexer-linux-arm64-gnu: 0.6.5
+      dsh-plugin-codegraph-indexer-linux-x64-gnu: 0.6.5
+      dsh-plugin-codegraph-indexer-win32-x64-msvc: 0.6.5
+    transitivePeerDependencies:
+      - '@deepseek-ai/dsh-brand'
+      - '@deepseek-ai/dsh-llm'
+      - '@types/emscripten'
+
+  dsh-plugin-codegraph@0.6.5:
+    dependencies:
+      dsh-plugin-codegraph-panel: 0.6.5
+      dsh-plugin-codegraph-service: 0.6.5
+      dsh-plugin-codegraph-sqlite: 0.6.5
+      dsh-plugin-codegraph-tool: 0.6.5
+      dsh-plugin-codegraph-tree-sitter: 0.6.5
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis'
+      - '@deepseek-ai/dsh-brand'
+      - '@deepseek-ai/dsh-fs'
+      - '@deepseek-ai/dsh-invariants'
+      - '@deepseek-ai/dsh-llm'
+      - '@deepseek-ai/dsh-system-prompt'
+      - '@deepseek-ai/dsh-timeout'
+      - '@deepseek-ai/dsh-tools'
+      - '@types/emscripten'
+      - react
+
+  dsh-plugin-save-token@2.4.1: {}
+
+  file-type@21.3.4:
+    dependencies:
+      '@tokenizer/inflate': 0.4.1
+      strtok3: 10.8.0
+      token-types: 6.2.0
+      uint8array-extras: 1.6.0
+    transitivePeerDependencies:
+      - supports-color
+
+  iconv-lite@0.6.3:
+    dependencies:
+      safer-buffer: 2.1.2
+
+  ieee754@1.2.1: {}
+
+  ms@2.1.3: {}
+
+  safer-buffer@2.1.2: {}
+
+  strtok3@10.8.0:
+    dependencies:
+      '@tokenizer/token': 0.3.0
+
+  token-types@6.2.0:
+    dependencies:
+      '@borewit/text-codec': 0.2.3
+      '@tokenizer/token': 0.3.0
+      ieee754: 1.2.1
+
+  tree-sitter-wasms@0.1.13: {}
+
+  uint8array-extras@1.6.0: {}
+
+  web-tree-sitter@0.25.10: {}
+
+  xxhash-wasm@1.1.0: {}
+
+  zod@4.6.7: {}

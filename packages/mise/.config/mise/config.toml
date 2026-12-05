@@ -78,7 +78,6 @@ ctop = "latest"
 "pipx:mitmproxy" = "latest"
 "pipx:git-filter-repo" = "latest"
 "github:predatorray/kubectl-tmux-exec" = "latest"
-"github:gastownhall/gascity" = "latest"
 "github:DeusData/codebase-memory-mcp" = { version = "latest", matching_regex = "^codebase-memory-mcp-ui-(darwin-(amd64|arm64)|linux-(amd64|arm64)-portable)\\.tar\\.gz$" }
 "github:jakehilborn/displayplacer" = { version = "latest", os = ["macos"] }
 fzf = "latest"
@@ -96,8 +95,10 @@ lazydocker = "latest"
 gdu = "latest"
 dua = "latest"
 "github:kunobi-ninja/kache" = "0.14.0"
-"npm:@openai/codex" = "0.169.0"
+"npm:@openai/codex" = "latest"
 rtk = "latest"
+"npm:@earendil-works/pi-coding-agent" = "latest"
+"npm:@deepseek-ai/dsh" = "0.2.1-rc.5"
 
 [bootstrap.packages]
 # Ubuntu-only operating-system prerequisites and services.

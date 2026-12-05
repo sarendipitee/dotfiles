@@ -1,0 +1,41 @@
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      openrouter:
+        apiKeyEnv: OPENROUTER_API_KEY
+        models:
+          - id: amazon/ergo-1.0
+          - id: deepseek/deepseek-v4.1-flash-1017
+          - id: openai/gpt-6.2-sol
+          - id: tencent/hy4-flash
+        retryPolicy:
+          mode: normal
+          maxRetries: 5
+          retryableCodes:
+            - EMPTY_RESPONSE
+            - RATE_LIMIT
+            - SERVER
+            - TIMEOUT
+            - TRANSPORT
+            - STREAM_CLOSED
+
+- id: acp
+  config:
+    provider: openrouter
+    model: tencent/hy4-flash
+
+# Force orchestration in T3 Code through its native delegate_task (ACP MCP).
+# Disable every model-facing DSH subagent/delegation tool only in the ACP
+# profile; TUI and web keep their native subagents. The subagent service stays
+# mounted for internal consumers, but the ACP root agent cannot reach it.
+- id: tool-subagent
+  disabled: !!js "ctx.get('profileContext')?.name === 'acp'"
+- id: tool-subagent-fork
+  disabled: !!js "ctx.get('profileContext')?.name === 'acp'"
+- id: tool-subagent-control
+  disabled: !!js "ctx.get('profileContext')?.name === 'acp'"
+- id: tool-subagent-list-agents
+  disabled: !!js "ctx.get('profileContext')?.name === 'acp'"
+- id: tool-workflow
+  disabled: !!js "ctx.get('profileContext')?.name === 'acp'"

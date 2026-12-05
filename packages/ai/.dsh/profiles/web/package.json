@@ -1,0 +1,28 @@
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "@deeptrial/dsh-bash-rtk": "^0.1.1",
+    "dsh-better-edit": "^1.4.0",
+    "dsh-compaction-cacheaware": "^0.1.11",
+    "dsh-context-lens": "^0.3.1",
+    "dsh-openrouter-providers": "^1.8.2",
+    "dsh-plugin-codegraph": "^0.6.5",
+    "dsh-plugin-save-token": "^2.4.1"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@deeptrial/dsh-bash-rtk",
+        "dsh-better-edit",
+        "dsh-compaction-cacheaware",
+        "dsh-context-lens",
+        "dsh-openrouter-providers",
+        "dsh-plugin-codegraph",
+        "dsh-plugin-save-token"
+      ]
+    }
+  }
+}

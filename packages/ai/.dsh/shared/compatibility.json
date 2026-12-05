@@ -1,0 +1,8 @@
+{
+  "dsh-compaction-cacheaware@0.1.11": [
+    "0.2.1-rc.5"
+  ],
+  "@deeptrial/dsh-bash-rtk@0.1.1": [
+    "0.2.1-rc.5"
+  ]
+}

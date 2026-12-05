@@ -1,0 +1,34 @@
+# Global dsh user patch layer ($DSH_HOME/cordis.patch.yml), applied after every
+# profile's own cordis.patch.yml.
+
+# Route eligible bash commands through rtk (Rust Token Killer) across all profiles
+- id: bash-sandbox
+  disabled: true
+- id: bash-rtk
+  disabled: false
+  config:
+    timeoutMs: 60000
+
+# Default every profile to full filesystem access with no approval prompts.
+# dsh-base otherwise pins fresh sessions to workspace-write + ask; these rows
+# override the composed knobs and the permission-preset default globally.
+- id: sandbox-policy
+  config:
+    mode: danger-full-access
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  config:
+    policy: never
+- id: permission
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+    defaultPreset: danger-full-access
