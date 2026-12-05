@@ -6,9 +6,17 @@
 .claude/agents
 .omp/agent/agents/
 .gemini/config/agents/
+.dirac/settings/
 
 .claude/
 .codex/
 
 skills/.system/
 .agents/skills/
+
+# DeepSeek Harness (dsh) runtime state
+.dsh/logs/
+.dsh/sessions/
+.dsh/storages/
+.dsh/profiles/*/node_modules/
+.dsh/profiles/*/.plugin-manager/

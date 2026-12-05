@@ -118,6 +118,27 @@ normalize_codex_skill_links() {
 	done
 }
 
+normalize_dirac_rules_link() {
+	local source_rules_dir target_rules_dir
+	source_rules_dir="${packages_dir}/ai/.dirac/Rules"
+	target_rules_dir="$HOME/.dirac/Rules"
+
+	# Dirac's rule loader skips symlinked files. Link the whole Rules directory
+	# so AGENTS.md appears as a regular file to the runtime.
+	mkdir -p "$HOME/.dirac"
+	if [ -L "$target_rules_dir" ]; then
+		[ "$(readlink "$target_rules_dir")" = "$source_rules_dir" ] && return 0
+		rm "$target_rules_dir"
+	elif [ -e "$target_rules_dir" ]; then
+		if find "$target_rules_dir" -mindepth 1 -maxdepth 1 -print -quit | grep -q .; then
+			printf 'Refusing to replace non-empty Dirac Rules directory: %s\n' "$target_rules_dir" >&2
+			return 1
+		fi
+		rmdir "$target_rules_dir"
+	fi
+	ln -s "$source_rules_dir" "$target_rules_dir"
+}
+
 os=$(uname -s)
 case "$os" in
 	Darwin) excluded_platform_package=systemd ;;
@@ -186,3 +207,4 @@ fi
 stow "${stow_args[@]}" "${ignore_args[@]}" "${packages[@]}"
 
 normalize_codex_skill_links
+normalize_dirac_rules_link

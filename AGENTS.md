@@ -84,11 +84,19 @@ Reuse helpers from `functions.sh`, including `clone_repo_into`,
 
 `packages/ai/agents/*.yml` is source of truth for shared agent definitions.
 Do not edit rendered files in `.claude/agents`, `.codex/agents`,
-`.config/kilo/agents`, `.config/opencode/agents`, `.omp/agent/agents`, or
-`.gemini/config/agents`. The `.gemini/config/agents` set is consumed by the
-Antigravity CLI (`agy`) through `~/.gemini/config/agents`; its global skills
-come from the repo `skills/` tree via `.gemini/config/skills` (shared/remote-control)
-and `.gemini/antigravity-cli/skills` (CLI).
+`.config/kilo/agents`, `.config/opencode/agents`, `.omp/agent/agents`,
+`.gemini/config/agents`, or `.dirac/settings`. The `.gemini/config/agents` set is
+consumed by the Antigravity CLI (`agy`) through `~/.gemini/config/agents`; its global
+skills come from the repo `skills/` tree via `.gemini/config/skills`
+(shared/remote-control) and `.gemini/antigravity-cli/skills` (CLI).
+
+Dirac reads its shared agents from `subagentRoles` in
+`~/.dirac/data/globalState.json` and its global skills from `~/.dirac/skills`.
+`scripts/create-links.sh` links `~/.dirac/skills` to `packages/ai/skills`, links
+`~/.dirac/Rules` to `packages/ai/.dirac/Rules`, and syncs the generated roles into
+Dirac's runtime state without replacing other global keys. Keep Rule files as
+regular files: Dirac's loader skips symlinked files. Workspace `AGENTS.md` files
+are already read from the repository root.
 
 ```bash
 node scripts/generate-ai-agents.mjs

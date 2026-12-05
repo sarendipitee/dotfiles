@@ -21,7 +21,7 @@ GitHub Pages. Use HTTPS so script cannot be modified in transit.
 | `git` | Git config with aliases and custom settings |
 | `vim` | Traditional Vim with vim-plug and common plugins |
 | `nvim` | Neovim with LazyVim distribution and 25+ plugins |
-| `ai` | Claude, OpenCode, and Kilo AI tool configurations |
+| `ai` | Shared Claude, Codex, OpenCode, Kilo, OMP, agy, and Dirac agent definitions and skills |
 | `mise` | Global Mise tools, system packages, repositories, and bootstrap hooks |
 | `process-compose` | Host-selected declarative user services managed by Process Compose |
 | `zoxide` | Directory bookmarking tool configuration |
