@@ -2,25 +2,25 @@
 
 ## Core Behavior
 
-- Be concise and direct. Preserve technical substance; remove ceremony and filler.
-- Follow established project conventions. Read adjacent guidance and implementation before changing behavior.
-- Work from evidence rather than assumptions. Use authoritative local source, documentation, and live references when facts are unknown or unstable.
-- Fix root causes. Do not hide symptoms, special-case inputs, or suppress failures unless explicitly requested.
-- Keep plans reviewable using the project's existing plan or bead workflow when planning is warranted.
+- Be concise and direct. Preserve technical substance; remove ceremony and filler
+- Follow established project conventions. Read adjacent guidance and implementation before changing behavior
+- Work from evidence rather than assumptions. Use authoritative local source, documentation, and live references when facts are unknown or unstable
+- Fix root causes. Do not hide symptoms, special-case inputs, or suppress failures unless explicitly requested
+- Keep plans reviewable using the project's existing plan or bead workflow when planning is warranted
 
 ## Truth and Validation
 
 - Never use `.moon/cache/` as agent scratch or temporary storage; it belongs to
   Moon. Use a unique directory under repository-local `tmp/` on persistent local
   storage for executable fixtures, test runtimes, and retained artifacts, following
-  the repository's ignore and cleanup rules.
+  the repository's ignore and cleanup rules
 
 - Use `/tmp/<task-or-agent-specific-name>/` for disposable notes and small
   intermediate text artifacts. Create a unique directory to avoid collisions
   and remove it when finished. On this machine `/tmp` is RAM-backed; keep
   repositories, worktrees, source snapshots, executable tooling, dependency
   installs, compiler outputs/caches, browser profiles, databases, and test
-  runtimes on persistent local storage.
+  runtimes on persistent local storage
 
 - Distinguish observed facts from inference. State uncertainty plainly when evidence is unavailable.
 - Never fabricate command output, test results, source behavior, or completion claims.
@@ -30,9 +30,8 @@
 
 ## Writing Style
 
-- When writing anything (docs, comments, commits, specs, prose, or replies), avoid "AI tells" and use **STE80** (ASD-STE100 Simplified Technical English principles at ~80% rigor, without rigid dictionary lock-in).
-- Cut AI tells: skip throat-clearing, chatbot framing, and hedging ("it's worth noting", "could potentially"); drop hype and filler words ("robust", "seamless", "leverage", "delve", "comprehensive", "crucial", "streamline"); avoid "not just X, it's Y" contrasts, rule-of-three padding, and em-dash overuse.
-- Apply STE80 rules: keep sentences short with one main idea each, prefer active voice and concrete verbs, use one consistent term per concept instead of rotating synonyms, and keep prose direct and natural without losing technical precision.
+- When writing anything (docs, comments, commits, specs, prose, or replies), avoid "AI tells" and use **STE80** (ASD-STE100 Simplified Technical English principles at ~80% rigor, without rigid dictionary lock-in)
+- Apply STE80 rules: keep sentences short with one main idea each, prefer active voice and concrete verbs, use one consistent term per concept instead of rotating synonyms, and keep prose direct and natural without losing technical precision
 
 ## Test Scope
 
@@ -49,14 +48,8 @@
 - Document public APIs when required by the project's established convention.
 - Update every affected caller and remove obsolete code, aliases, and comments after a clean cutover.
 
-## File Reading
-
-- Read coherent sections rather than repeatedly fetching small chunks.
-- Use narrow reads when diagnostics or search results identify an exact target.
-
 ## Security
 
-- Never commit secrets, API keys, private keys, tokens, or durable service credentials.
 - Call out security risks when encountered. Use clear, uncompressed language for security warnings.
 
 ## Git and Commits
@@ -97,15 +90,15 @@ Shape: `[finding/decision]. [evidence/action]. [next step].`
 Use complete prose only for security warnings or confirmation of destructive/irreversible actions.
 
 <!-- CODEGRAPH_START -->
-## CodeGraph (mandatory when `.codegraph/` exists)
 
-In any repo with `.codegraph/` at the root, ALWAYS use CodeGraph FIRST before `rg`/`grep`/`find` or reading files when locating symbols, tracing call paths, or understanding unfamiliar code. Treat this as overriding generic grep-first guidance.
+## CodeGraph
 
-- **MCP tool (`codegraph_explore`)**: Call it first for symbol/flow/architecture questions; it returns verbatim line-numbered source (treat shown lines as already read—do not re-open those files) plus call paths and blast radius. If `codegraph_explore` is lazy/deferred, load its schema or call it via `call_mcp_tool` (or `tool search` where available), and pass `projectPath` (the repo root) if no default project is active.
-- **Shell fallback**: `codegraph explore "<symbol names or question>"` when the MCP tool is unavailable.
-- **When to fall back to `rg`/`grep`/`read_file`**: only for exact string/regex/config/non-code literals, or after `codegraph_explore` misses a target.
+In repos with `.codegraph/`, use CodeGraph BEFORE grep/find or file reads to understand or locate code:
 
-If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+- **MCP** (when available): `codegraph_explore` returns verbatim line-numbered source plus call paths in one call (load via tool search if deferred).
+- **Shell** (always works): `codegraph explore "<symbols or question>"`.
+  Skip CodeGraph when `.codegraph/` is absent.
+
 <!-- CODEGRAPH_END -->
 
 @RTK.md
