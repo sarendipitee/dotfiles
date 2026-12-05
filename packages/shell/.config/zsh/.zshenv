@@ -9,3 +9,6 @@ export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin${PATH:+:$PATH}"
 
 source "$ZDOTDIR/env.sh"
 source "$ZDOTDIR/path.sh"
+
+# Vite+ bin (https://viteplus.dev)
+. "/home/saren/.config/vite-plus/env"
