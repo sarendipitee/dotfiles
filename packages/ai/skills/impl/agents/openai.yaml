@@ -1,7 +1,0 @@
-interface:
-  display_name: "Implement Plan"
-  short_description: "Orchestrate plan implementation in a dev worktree."
-  default_prompt: "Use $impl to orchestrate implementation of the given plan in a branch/worktree off dev using parallel subagents and adversarial review rounds."
-
-policy:
-  allow_implicit_invocation: false

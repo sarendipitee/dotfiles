@@ -1,70 +1,105 @@
 ---
 name: adversarial-review-loop
 description: >-
-  Lean adversarial review and remediation loop. Spawns a single subagent per round
-  to exhaustively inspect, test, and directly fix all issues until a fresh pass
-  gives a greenlight with no concerns.
-tools: Bash, Read, Glob, Grep, Edit, Write, Task
+  Lean, evidence-gated adversarial code review and remediation loop. Spawns a
+  single subagent per round to audit, test, and directly fix evidenced P0/P1
+  defects, with a findings ledger and focused verification in Rounds 2–3
+  (cap 3 rounds). Code diffs only.
 ---
 
 # Adversarial Review & Remediation Loop
 
-Run a flat, single-subagent review and repair loop on completed work before declaring done. Each remediation round must exhaustively find and fix all defects in one pass so the next fresh round can immediately return `GREENLIGHT`.
+Run a flat, single-subagent, evidence-gated review and remediation loop on implemented code before declaring done. Each round exhaustively finds and fixes evidenced P0/P1 defects in one pass so the next fresh round can return `GREENLIGHT`.
+
+## Scope Guardrail
+
+- **Executable code diffs only — NEVER run on plans or design docs.** Markdown plans have no compiler or test exit signal; multi-round adversarial loops on plans burn tokens chasing line numbers and call sites. Use the `plan` skill for planning and reserve this loop strictly for implemented code diffs.
+
+## Severity, Evidence & GREENLIGHT
+
+- **P0**: Data loss, security/authz bypass, silent row drop, broken public/wire/schema contract, concurrency or state corruption bug.
+- **P1**: Unmet requirement or acceptance row (`A1..An`), real behavioral/edge-case defect, or a test that does not actually prove its acceptance row or fix.
+- **P2**: Style, naming, minor refactors, or speculative polish.
+- **Evidence rule**: Every P0/P1 finding must have concrete evidence (a failing test, concrete input/trace, or exact violated contract/plan clause). Ignore P2s and drop unevidenced claims; report P2s only in the final summary without editing code or triggering another round.
+- **`GREENLIGHT`**: Zero open P0/P1 findings, zero code changes made in the verifying round, and all relevant checks pass.
 
 ## Protocol
 
-1. **Rebase Onto Base Branch Before Every Round**
-   - When working in a branch or worktree off a base/landing branch (`<base>`, e.g., `dev` or `main`), rebase onto `<base>` **before** Round 1 and **before** every subsequent round so the subagent never reviews stale code or unmerged conflicts:
-     - Checkpoint any uncommitted changes first (`git status --short`; commit a clean slice checkpoint per repo rules rather than discarding work).
-     - Fetch if tracking a remote, or check the local `<base>` ref (`git rev-list --count HEAD..<base>`). Uncommitted edits in another worktree on `<base>` never block `git rebase <base>`.
-     - If `<base>` moved ahead, run `git rebase <base>`, resolve all conflicts preserving both upstream `<base>` changes and this branch's intent, and re-run fast build, typecheck, and lint checks (plus affected UI proof recapture if UI code or specs changed) before dispatching the reviewer.
-     - Skip only when already on `<base>` or `<base>` is already an ancestor of `HEAD`.
+1. **Sync / Rebase With Base (When Applicable)**
+   - Work directly in the current branch/worktree.
+   - If working on a branch or worktree off a base ref `<base>` that moved ahead, sync/rebase per the repository's `AGENTS.md`, resolve conflicts preserving both upstream and branch intent, and confirm fast build/typecheck/lint passes before dispatching the reviewer. Skip if already on `<base>` or `<base>` is an ancestor of `HEAD`.
 
-2. **Dispatch Single Review & Fix Subagent**
-   - Define/use a non-orchestrating worker subagent via `define_subagent` with `EnableWriteTools: true` and `EnableSubagentTools: false` (NEVER use `TypeName: "self"`). The reviewer must not have `invoke_subagent`, `define_subagent`, `run_workflow`, or `swarm` in its tool schema. Choose a high-capability model matched to task complexity.
-   - Pass exact scope pointers (user goal, post-rebase diff base/command `git diff <base>...HEAD`, and plan/spec/worktree paths if applicable) so the subagent does not waste reads discovering scope. Do not duplicate `AGENTS.md` rules.
+2. **Round 1 — Single Review & Fix Subagent**
+   - Spawn **one** fresh subagent on a model matched to task complexity.
+   - Pass exact scope pointers (user goal, diff scope such as `git diff <base>...HEAD` and/or uncommitted `git diff`, and plan/spec/worktree paths if applicable) so the subagent does not waste reads discovering scope. Do not duplicate `AGENTS.md` rules.
    - Use this handoff prompt:
 
 ```text
-Adversarially review the current git diff against the user goal: "<goal>" (diff base: <base>, plan: <plan-path-if-any>).
+Adversarially review the current changes against the user goal: "<goal>" (diff scope: <diff-cmd-or-files>, plan: <plan-path-if-any>, workspace: <path>).
 
-Be exhaustive in this single round. Do NOT stop after finding and fixing a few issues. Your goal is to eliminate EVERY defect now so the next fresh reviewer returns GREENLIGHT immediately.
+Be exhaustive in this single round. Eliminate EVERY evidenced P0/P1 defect now so the next fresh round returns GREENLIGHT immediately.
+
+Severity & Evidence:
+- P0: Data loss, security/authz bypass, silent row drop, broken public/wire/schema contract, concurrency or state corruption.
+- P1: Unmet requirement or acceptance row (A1..An), real behavioral/edge-case defect, or a test that does not prove its acceptance row or fix.
+- P2: Style, naming, minor refactors, speculative polish — DO NOT edit for P2s.
+- Every P0/P1 finding must have concrete evidence (failing test, concrete input/trace, or exact violated contract/plan clause).
 
 Workflow:
 1. Full-surface audit BEFORE editing:
    - Inspect every changed file and hunk end-to-end, plus direct callers, contracts, config, schemas, and tests.
-   - Verify every requirement and acceptance criterion in the goal/plan against actual code and runtime behavior.
-   - Audit every changed surface for: missed requirements, correctness/boundary/edge-case bugs, error handling, state/concurrency/ordering races, contract/API/schema/doc mismatches, stale callers, security/resource hazards, and missing or weak tests.
-   - Compile the full list of defects across the entire diff before making edits. When you find a bug pattern, search for and include every sibling occurrence.
-2. Fix everything in this round:
-   - Fix all identified defects and sibling occurrences directly.
-   - Add or strengthen tests covering every fix and uncovered requirement.
-   - Skip style-only nitpicks without correctness, contract, or maintainability risk.
+   - Check: data/queries/state invariants, auth/tenant/security boundaries, public contracts/wire compatibility, concurrency/retries/error handling, and acceptance traceability (every A1..An mapped to a real passing test).
+   - Compile all evidenced P0/P1 defects before editing. For each bug pattern, include sibling occurrences.
+2. Fix all evidenced P0/P1 defects in this round:
+   - Fix root causes and sibling occurrences directly.
+   - Add or strengthen tests covering every fix and uncovered acceptance row.
 3. Verify and self-audit while context is hot:
    - Run all relevant lint, type-check, and test suites (unit/integration/system/E2E as applicable).
-   - Re-inspect your updated diff for secondary regressions, missed edge cases, or leftover gaps.
-   - If checks or self-audit uncover anything else, fix it and re-verify in this same round. Repeat until you find zero remaining issues yourself.
+   - Re-inspect your updated diff for regressions or leftover P0/P1 gaps and fix them in this same round.
 
-Exit conditions (only exit once your sweep is completely clean or genuinely blocked):
-- Issues found and fixed: stop and report every fix (file + root cause) and all checks run.
-- Unresolved issue or stakeholder ambiguity: report any completed fixes plus the exact blocker, and stop.
-- Zero issues found, zero code changes made, and all relevant checks passed: report GREENLIGHT with checks run.
+Exit conditions:
+- Zero evidenced P0/P1 defects found, zero code changes made, and all relevant checks passed: report `GREENLIGHT` with checks run (plus optional non-blocking P2 notes).
+- P0/P1 defects found and fixed: report each fix (ID, severity, location, root cause, evidence, test proof) and exact checks run.
+- Unresolved P0/P1 or stakeholder ambiguity: report completed fixes plus exact blocker, and stop.
 
-Important: DO NOT LOAD ANY SKILLS. DO NOT HAND OFF YOUR TASK TO A SUBAGENT. YOU _ARE_ THE SUBAGENT.
+Important: DO NOT LOAD ANY SKILLS. DO NOT SPAWN SUBAGENTS. YOU _ARE_ THE SUBAGENT.
 ```
 
-3. **Evaluate Subagent Report**
-   - **`GREENLIGHT` (no issues or concerns remaining)**: If `<base>` moved while the subagent ran, loop back to Step 1 to rebase and re-verify before landing; otherwise stop and report that `GREENLIGHT` was achieved along with the checks run.
-   - **Substantive fixes applied**: Verify the edits fix real defects, missed requirements, regressions, contract breaks, or meaningful test gaps. If they do, loop back to Step 1 (rebase onto `<base>` first) and spawn a fresh subagent for another pass over the latest diff.
-   - **Diminishing returns / superfluous churn**: Stay vigilant after every round. You have full authority to stop the loop early when review subagents stop producing useful output (only cosmetic tweaks, nitpicks, speculative refactors, or low-value churn). Report explicitly that **no `GREENLIGHT` was achieved** because rounds hit diminishing returns, summarize the low-value changes made, and ask the user whether to continue.
-   - **Blocker / Ambiguity**: Halt, state explicitly that **no `GREENLIGHT` was achieved**, report the blocker, and ask the user for clarification.
+- **Orchestrator triage & ledger**:
+  - If the subagent returned `GREENLIGHT` (verified zero edits in that round and `<base>` did not move ahead) → done.
+  - If fixes were applied: verify the changes address real P0/P1 defects (revert P2-only churn if any) and initialize the **Findings Ledger** (`ID | Severity | Location | Summary | Status: open/fixed/wont-fix + reason`).
+- **Optional large-diff exception**: Only for very large multi-domain diffs (e.g., >1,000 changed lines spanning unrelated subsystems), the orchestrator may split Round 1's audit into 2–3 focused read-only lenses and pass their deduplicated findings to one fixer. Never fan out on small or single-domain diffs.
 
-4. **Loop Guardrails**
-   - Maximum 5 rounds.
-   - Stop immediately when a fresh subagent returns `GREENLIGHT` with zero code changes.
-   - **Round cap reached without `GREENLIGHT`**: Never gloss over this or imply the review passed. State explicitly and prominently that **no `GREENLIGHT` was achieved and the 5-round cap was hit**, summarize the last round's changes and remaining unverified surface, and ask the user whether to run more rounds.
+1. **Rounds 2–3 — Fresh Focused Verifier & Fixer**
+   - Spawn **one fresh subagent** scoped to the prior round's fixed files/locations (from the Findings Ledger) plus directly impacted callers/contracts, passing the **Findings Ledger** and acceptance IDs (`A1..An`):
+
+```text
+Verify the prior round's remediation fixes against the user goal: "<goal>" (workspace: <path>, plan: <plan-path-if-any>, touched files: <files>).
+
+Findings Ledger from prior rounds:
+<ledger>
+
+Rules:
+- Audit the prior round's fixes and directly touched callers/contracts for regressions, incomplete P0/P1 fixes, and acceptance traceability (A1..An).
+- Do NOT re-raise closed ledger items or revert ledger fixes without new concrete evidence.
+- Ignore P2 style/naming nitpicks.
+- If zero evidenced P0/P1 defects remain and all relevant checks pass, make zero edits and return `GREENLIGHT` with checks run.
+- If evidenced P0/P1 defects remain, fix root causes directly, add/update tests, run relevant checks, and report each fix (ID, severity, location, root cause, evidence, test proof) plus checks run.
+
+Important: DO NOT LOAD ANY SKILLS. DO NOT SPAWN SUBAGENTS. YOU _ARE_ THE SUBAGENT.
+```
+
+- **Evaluate report**:
+  - `GREENLIGHT` (zero edits in this round, checks pass, `<base>` did not move ahead) → done. (If `<base>` moved while verifying, sync in Step 1 and re-verify.)
+  - Substantive P0/P1 fixes applied → update Findings Ledger and loop to next round.
+
+1. **Guardrails & Honest Reporting**
+   - **Maximum 3 rounds.** Any edits made in Round 3 remain unverified within the cap and do not qualify as `GREENLIGHT`.
+   - **Diminishing returns**: stop early if a round surfaces only P2s or unevidenced churn. State explicitly that **no `GREENLIGHT` was achieved** if open P0/P1 items remain or the last edits were unverified.
+   - **Cap reached without `GREENLIGHT`**: never imply the review passed. State prominently that **no `GREENLIGHT` was achieved and the 3-round cap was hit**, report open P0/P1 items, ledger history, and unverified surfaces, and stop for user direction.
+   - **Blocker / ambiguity**: halt, report **no `GREENLIGHT` achieved** plus exact blocker, and ask the user.
 
 ## Notes
 
-- Agents failing to respond or complete is NOT a blocker. That is YOUR problem to solve by relaunching an agent.
-- Give each subagent plenty of time to complete an exhaustive pass. Mark the start time and do not ask for a report after only a few minutes. Check progress only after 10m if you have that capability.
+- Agents failing to respond or complete is not a blocker; inspect workspace state for partial edits and relaunch (cap retries at 2).
+- Give subagents adequate time to finish thorough sweeps before checking progress.
