@@ -290,9 +290,14 @@ osc52() {
 }
 
 dsh() {
+	local quiet_preload="${ZDOTDIR:-$HOME/.config/zsh}/dsh-quiet-startup.mjs"
+	local node_opts="${NODE_OPTIONS:-}"
+	if [ -f "$quiet_preload" ]; then
+		node_opts="--import=$quiet_preload${node_opts:+ $node_opts}"
+	fi
 	if [ "$#" -eq 0 ]; then
-		command dsh --profile dsh-tui
+		NODE_OPTIONS="$node_opts" command dsh --profile dsh-tui
 	else
-		command dsh "$@"
+		NODE_OPTIONS="$node_opts" command dsh "$@"
 	fi
 }
