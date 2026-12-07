@@ -77,27 +77,31 @@ git_ignore_patterns() {
 	rm -f "$tracked"
 }
 
-normalize_codex_skill_links() {
-	local ai_skills_dir agents_skills_dir codex_skills_dir skill_source skill_name skill_target
+normalize_shared_skill_links() {
+	local ai_skills_dir codex_skills_dir shared_root shared_target skill_source skill_name skill_target
 	ai_skills_dir="${packages_dir}/ai/skills"
-	agents_skills_dir="$HOME/.agents/skills"
 	codex_skills_dir="$HOME/.codex/skills"
 
-	# Codex discovers user skills under ~/.agents/skills. Keep that root pointed
-	# at the canonical repository source; packages/ai/.agents is intentionally
-	# excluded from normal Stow selection.
-	mkdir -p "$HOME/.agents"
-	if [ -e "$agents_skills_dir" ] && [ ! -L "$agents_skills_dir" ]; then
-		printf 'Refusing to replace non-symlink: %s\n' "$agents_skills_dir" >&2
-		return 1
-	fi
-	if [ -L "$agents_skills_dir" ] && [ "$(readlink "$agents_skills_dir")" != "$ai_skills_dir" ]; then
-		rm "$agents_skills_dir"
-	fi
-	if [ ! -e "$agents_skills_dir" ]; then
-		ln -s "$ai_skills_dir" "$agents_skills_dir"
-	fi
+	# Each agent runtime discovers user skills under its own home root. Keep
+	# every shared root pointed at the canonical repository source; packages/ai
+	# is intentionally excluded from normal Stow selection. This includes
+	# ~/.dsh/skills, which dsh scans in every profile (including acp via T3 Code).
+	for shared_root in "$HOME/.agents" "$HOME/.dsh"; do
+		shared_target="$shared_root/skills"
+		mkdir -p "$shared_root"
+		if [ -e "$shared_target" ] && [ ! -L "$shared_target" ]; then
+			printf 'Refusing to replace non-symlink: %s\n' "$shared_target" >&2
+			return 1
+		fi
+		if [ -L "$shared_target" ] && [ "$(readlink "$shared_target")" != "$ai_skills_dir" ]; then
+			rm "$shared_target"
+		fi
+		if [ ! -e "$shared_target" ]; then
+			ln -s "$ai_skills_dir" "$shared_target"
+		fi
+	done
 
+	# Codex discovers skills under ~/.codex/skills; link each canonical skill.
 	[ -d "$codex_skills_dir" ] || return 0
 	for skill_source in "$ai_skills_dir"/*; do
 		[ -d "$skill_source" ] || continue
@@ -185,4 +189,4 @@ fi
 
 stow "${stow_args[@]}" "${ignore_args[@]}" "${packages[@]}"
 
-normalize_codex_skill_links
+normalize_shared_skill_links
