@@ -99,6 +99,7 @@ dua = "latest"
 rtk = "latest"
 "npm:@earendil-works/pi-coding-agent" = "latest"
 "npm:@deepseek-ai/dsh" = "0.2.1-rc.5"
+"aqua:moonrepo/moon" = "latest"
 
 [bootstrap.packages]
 # Ubuntu-only operating-system prerequisites and services.
