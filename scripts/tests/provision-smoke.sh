@@ -142,7 +142,7 @@ hosts_file="$repo_dir/packages/process-compose/.config/process-compose/hosts.yam
 	fail 'Canonical Process Compose config is invalid'
 "$yq_bin" -e '
   tag == "!!map" and
-  (length == 3) and
+  (length == 4) and
   (."sd-mbp" | length == 1) and
   (."sd-mbp"[0] == "eternal-terminal") and
   (.aorus | length == 6) and
@@ -152,6 +152,8 @@ hosts_file="$repo_dir/packages/process-compose/.config/process-compose/hosts.yam
   (.aorus[3] == "hindsight") and
   (.aorus[4] == "vllm") and
   (.aorus[5] == "nanoclaw") and
+  (."aorus-qwen4" | length == 4) and
+  (."aorus-qwen4" | index("vllm") == null) and
   (.nanoclaw | length == 1) and
   (.nanoclaw[0] == "nanoclaw")
 ' "$hosts_file" >/dev/null ||

@@ -8,3 +8,8 @@ aorus:
   - codex-remote-control
   - vllm
   #- jellyfin
+aorus-qwen4:
+  - eternal-terminal
+  - krouter
+  - krouter-proxy
+  - codex-remote-control
