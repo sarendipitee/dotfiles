@@ -6,7 +6,6 @@
 .claude/agents
 .omp/agent/agents/
 .gemini/config/agents/
-.dirac/settings/
 
 .claude/
 .codex/

@@ -57,6 +57,3 @@
 ^\.agents/$
 ^\.agents/
 \.DS_Store$
-\.dirac/globalState.json$
-\.dirac/settings
-\.dirac/skills

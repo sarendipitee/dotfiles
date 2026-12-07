@@ -13,7 +13,6 @@ const CODEX_SKILLS_DIR = path.join(ROOT, "packages/ai/.codex/skills");
 const CLAUDE_CODE_DIR = path.join(ROOT, "packages/ai/.claude/agents");
 const OMP_DIR = path.join(ROOT, "packages/ai/.omp/agent/agents");
 const AGY_DIR = path.join(ROOT, "packages/ai/.gemini/config/agents");
-const DIRAC_GLOBAL_STATE_FILE = path.join(ROOT, "packages/ai/.dirac/settings", "globalState.json");
 
 const TIER_MODELS = {
 	cheap: {
@@ -23,7 +22,6 @@ const TIER_MODELS = {
 		claude: "haiku",
 		omp: "omniroute/codex/gpt-6-luna",
 		agy: "gemini-4-hydrogen-high",
-		dirac: "~deepseek/deepseek-flash-latest",
 	},
 	"medium-cheap": {
 		kilo: "openai/gpt-6-luna",
@@ -32,7 +30,6 @@ const TIER_MODELS = {
 		claude: "sonnet",
 		omp: "omniroute/codex/gpt-6-luna",
 		agy: "gemini-4-hydrogen-high",
-		dirac: "tencent/hy4-flash",
 	},
 	"medium-high": {
 		kilo: "openai/gpt-6-terra",
@@ -40,7 +37,6 @@ const TIER_MODELS = {
 		claude: "opus",
 		omp: "omniroute/codex/gpt-6.1-terra",
 		agy: "gemini-4-hydrogen-high",
-		dirac: "tencent/hy4",
 	},
 	frontier: {
 		kilo: "openai/gpt-6.1-sol",
@@ -48,7 +44,6 @@ const TIER_MODELS = {
 		claude: "fable",
 		omp: "omniroute/codex/gpt-6.1-sol",
 		agy: "gemini-4-hydrogen-high",
-		dirac: "~deepseek/deepseek-pro-latest",
 	},
 };
 
@@ -208,10 +203,6 @@ function claudeModel(tier) {
 }
 function ompModel(tier) {
 	return TIER_MODELS[tier]?.omp;
-}
-
-function diracModel(tier) {
-	return TIER_MODELS[tier]?.dirac;
 }
 
 function claudeTools(permission) {
@@ -407,30 +398,8 @@ function codexSkill(agent) {
 	].join("\n");
 }
 
-// Dirac stores enabled subagent roles in globalState.json. Its validator only
-// accepts name, single-line description, enabled, and modelSelection (no prompt
-// or tool-permission fields).
-function diracRoles(agents) {
-	return agents.map((agent) => {
-		const model = diracModel(agent.frontmatter.tier);
-		if (!model)
-			throw new Error(`Missing Dirac model for tier ${agent.frontmatter.tier}`);
-		const description = (agent.fullDescription ?? agent.frontmatter.description)
-			.replace(/\s+/g, " ")
-			.trim();
-		return {
-			name: agent.name,
-			description,
-			enabled: true,
-			modelSelection: { provider: "openrouter", modelId: model },
-		};
-	});
-}
-
 function generate(agents, check) {
 	const outputs = {};
-	outputs[DIRAC_GLOBAL_STATE_FILE] =
-		JSON.stringify({ subagentRoles: diracRoles(agents) }, null, 2) + "\n";
 
 	for (const agent of agents) {
 		outputs[path.join(KILO_DIR, `${agent.name}.md`)] = kiloMarkdown(agent);
@@ -469,7 +438,6 @@ function generate(agents, check) {
 	fs.mkdirSync(CLAUDE_CODE_DIR, { recursive: true });
 	fs.mkdirSync(OMP_DIR, { recursive: true });
 	fs.mkdirSync(AGY_DIR, { recursive: true });
-	fs.mkdirSync(path.dirname(DIRAC_GLOBAL_STATE_FILE), { recursive: true });
 	for (const [filePath, content] of Object.entries(outputs)) {
 		fs.writeFileSync(filePath, content, "utf-8");
 	}
@@ -492,9 +460,6 @@ function generate(agents, check) {
 	);
 	console.log(
 		`Generated ${agents.length} AGY agents       in ${AGY_DIR.replace(rootRel, "")}`,
-	);
-	console.log(
-		`Generated ${agents.length} Dirac roles   in ${relPath(DIRAC_GLOBAL_STATE_FILE)}`,
 	);
 	return true;
 }
