@@ -60,10 +60,11 @@ CROSS_SLICE: <none | path + requested change>
      - On failure or unresponsive worker: inspect the workspace for partial edits and resume the **same** owning worker with the failing output (keep its warm context) rather than spawning a blank replacement; cap retries at 2 per slice before escalating to the user. Apply ≤ 3-line integration glue directly if trivial.
      - On green: create a local wave checkpoint commit (`wave-N`) per `AGENTS.md` before launching the next wave.
 
-5. **Run adversarial review and final verification**
+5. **Run parallel E2E/system coverage verification, adversarial review, and final verification**
+   - When the diff touches UI components, modals, routes, or API endpoints, spawn a dedicated parallel `verifier` delegate to: (a) grep existing E2E/UI/system test suites for every modified component, modal, CTA label, `data-testid`, route, and API endpoint in `git diff <base>..HEAD`, (b) verify every new/changed user-visible behavior has real E2E/system proof (not unit tests alone), and (c) execute all affected **existing + new** E2E/system specs and report exact pass/fail results.
    - After the final wave gate is green, load and follow [`adversarial-review-loop`](../adversarial-review-loop/SKILL.md) against the plan and full implementation diff.
    - If `adversarial-review-loop` halts or hits its 3-round cap without `GREENLIGHT`, stop and surface `no GREENLIGHT` with open ledger items and unverified surfaces in the final report.
-   - Otherwise, run the repository's required final verification gates (lint, typecheck, unit, focused integration/system/E2E) per `AGENTS.md` and confirm exit codes directly. Squash or clean up local `wave-*` checkpoint commits if required by `AGENTS.md`.
+   - Otherwise, run the repository's required final verification gates (lint, typecheck, unit, focused integration/system/E2E) per `AGENTS.md` and confirm exit codes directly. Never treat running only a newly added E2E/system spec as complete verification when an existing UI flow, shared component, or API endpoint changed. Squash or clean up local `wave-*` checkpoint commits if required by `AGENTS.md`.
 
 6. **Report**
-   - Return workspace/branch info, completed waves and commits, `A1..An` traceability results, review round outcomes (explicitly stating `no GREENLIGHT` if not achieved), and deterministic verification results.
+   - Return workspace/branch info, completed waves and commits, `A1..An` traceability results, both **new** and **affected existing** E2E/system specs executed, review round outcomes (explicitly stating `no GREENLIGHT` if not achieved), and deterministic verification results.

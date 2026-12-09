@@ -38,6 +38,8 @@
 - Test user-visible behavior and consequential contracts. Do not assert incidental implementation details.
 - Do not freeze gradients, colors, shadows, exact spacing, CSS classes, transforms, or animation durations in functional tests unless the user explicitly requires that property or it proves a documented accessibility contract.
 - Validate styling-only changes, including responsive CSS, through browser inspection and screenshots at affected widths. Do not add automated tests, start backend test infrastructure, or run broad suites solely to verify appearance. Functional and accessibility changes still require focused automated proof.
+- Every new or changed user-visible behavior, shared UI component, or API contract requires real E2E/system coverage (not unit tests alone) and regression verification of affected existing E2E/UI/system specs.
+- Before landing any change touching UI components, modals, CTAs, routes, or API endpoints, spawn a dedicated parallel `verifier` delegate to grep existing E2E/UI/system tests for every modified symbol/label/`data-testid`/route/endpoint, audit that new/changed behavior has E2E/system proof, and run all affected existing + new specs. Never treat running only a newly added spec as complete verification when an existing flow or shared component changed.
 - When an authorized design change invalidates an incidental cosmetic assertion, remove or replace that assertion with a meaningful behavioral check. Do not change the design to satisfy a stale styling assertion; preserve functional coverage and report genuine failures.
 
 ## Code Quality

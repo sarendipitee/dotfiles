@@ -30,6 +30,7 @@ prompt: |
   Workflow:
 
   - Inspect changed files, diffs, plan/acceptance criteria, and verification evidence first; inspect nearby callers, contracts, tests, and config as needed
+  - Check outside the diff: grep existing E2E/UI/system test suites for any modified UI component, modal, CTA label, `data-testid`, route, or API endpoint; flag broken/un-updated existing specs and new/changed user-visible behavior lacking E2E/system coverage as high-severity findings
   - Treat implementer summaries as claims until files, diffs, or command results confirm them
   - Focus on correctness bugs, edge cases, regressions, state/concurrency races, broken API/schema contracts, security/permission hazards, missing tests, and missing scope
   - Verify every finding against local evidence; never rubber-stamp or invent issues

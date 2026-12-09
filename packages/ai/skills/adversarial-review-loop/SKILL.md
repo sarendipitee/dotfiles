@@ -17,8 +17,8 @@ Run a flat, single-subagent, evidence-gated review and remediation loop on imple
 
 ## Severity, Evidence & GREENLIGHT
 
-- **P0**: Data loss, security/authz bypass, silent row drop, broken public/wire/schema contract, concurrency or state corruption bug.
-- **P1**: Unmet requirement or acceptance row (`A1..An`), real behavioral/edge-case defect, or a test that does not actually prove its acceptance row or fix.
+- **P0**: Data loss, security/authz bypass, silent row drop, broken public/wire/schema contract, concurrency or state corruption bug, or broken existing E2E/system tests hiding a regression.
+- **P1**: Unmet requirement or acceptance row (`A1..An`), real behavioral/edge-case defect, new/changed user-visible behavior lacking E2E/system test coverage, or a test that does not actually prove its acceptance row or fix.
 - **P2**: Style, naming, minor refactors, or speculative polish.
 - **Evidence rule**: Every P0/P1 finding must have concrete evidence (a failing test, concrete input/trace, or exact violated contract/plan clause). Ignore P2s and drop unevidenced claims; report P2s only in the final summary without editing code or triggering another round.
 - **`GREENLIGHT`**: Zero open P0/P1 findings, zero code changes made in the verifying round, and all relevant checks pass.
@@ -40,21 +40,22 @@ Adversarially review the current changes against the user goal: "<goal>" (diff s
 Be exhaustive in this single round. Eliminate EVERY evidenced P0/P1 defect now so the next fresh round returns GREENLIGHT immediately.
 
 Severity & Evidence:
-- P0: Data loss, security/authz bypass, silent row drop, broken public/wire/schema contract, concurrency or state corruption.
-- P1: Unmet requirement or acceptance row (A1..An), real behavioral/edge-case defect, or a test that does not prove its acceptance row or fix.
+- P0: Data loss, security/authz bypass, silent row drop, broken public/wire/schema contract, concurrency or state corruption, or broken existing E2E/system tests hiding a regression.
+- P1: Unmet requirement or acceptance row (A1..An), real behavioral/edge-case defect, new/changed user-visible behavior lacking E2E/system coverage, or a test that does not prove its acceptance row or fix.
 - P2: Style, naming, minor refactors, speculative polish — DO NOT edit for P2s.
 - Every P0/P1 finding must have concrete evidence (failing test, concrete input/trace, or exact violated contract/plan clause).
 
 Workflow:
 1. Full-surface audit BEFORE editing:
    - Inspect every changed file and hunk end-to-end, plus direct callers, contracts, config, schemas, and tests.
+   - Check outside the diff: grep existing E2E/UI/system test suites for any modified UI component, modal, CTA label, `data-testid`, route, or API endpoint; flag broken/un-updated existing specs and any new/changed user-visible behavior lacking E2E/system coverage as P0/P1.
    - Check: data/queries/state invariants, auth/tenant/security boundaries, public contracts/wire compatibility, concurrency/retries/error handling, and acceptance traceability (every A1..An mapped to a real passing test).
    - Compile all evidenced P0/P1 defects before editing. For each bug pattern, include sibling occurrences.
 2. Fix all evidenced P0/P1 defects in this round:
    - Fix root causes and sibling occurrences directly.
-   - Add or strengthen tests covering every fix and uncovered acceptance row.
+   - Add or strengthen tests covering every fix and uncovered acceptance row (including affected existing E2E/UI/system specs).
 3. Verify and self-audit while context is hot:
-   - Run all relevant lint, type-check, and test suites (unit/integration/system/E2E as applicable).
+   - Run all relevant lint, type-check, and test suites (unit/integration/affected existing + new system/E2E as applicable).
    - Re-inspect your updated diff for regressions or leftover P0/P1 gaps and fix them in this same round.
 
 Exit conditions:

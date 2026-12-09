@@ -21,6 +21,7 @@ Design irreversible decisions, contracts, and verifiable acceptance tests. Do **
 2. **Cap reconnaissance reads + run a grep-driven Silent-Consumer Sweep**
    - Read only high-leverage anchors: schemas/migrations, core domain types, auth policies, wire/API contracts, and 1–2 representative code paths.
    - Grep (do not exhaustively read) for changed tables, columns, enums, and wire fields across **compiler-invisible consumers**: raw SQL/query strings, auth/policy definitions, strict serialization/JSON schemas (`additionalProperties: false`, strict decoders), background jobs, sync/export/reporting pipelines, and encryption/audit hooks.
+   - Grep existing E2E/UI/system test suites for every modified UI component, modal, CTA label, `data-testid`, route, and API endpoint; record every affected existing spec so it is updated and re-run in Wave 2 alongside new specs.
    - Record each hit as one line (`subsystem | hazard | acceptance ID`). Never inventory compiler-checked typed call sites or test-fixture boilerplate.
 
 3. **Make every requirement and silent consumer a numbered TDD test (`A1..An`)**
@@ -74,7 +75,7 @@ Keep every section concise and concrete; omit subsections only when genuinely N/
 - **Wave 0 (Sequential — Single Worker)**: Land schema/migrations + core types/contracts, fix all compiler-surfaced call sites, write red acceptance tests (`A1..An`). Exit state: workspace builds green, existing tests pass, `A1..An` fail on expected assertions.
 - **Wave 1 — <Slice A>** (`<disjoint module/package>`, owns `A1..Ak`): <scope + key anchors>
 - **Wave 1 — <Slice B>** (`<disjoint module/package>`, owns `Ak+1..Am`): <scope + key anchors>
-- **Wave 2 — <Integration / UI / E2E>** (`<disjoint ownership>`, owns `Am+1..An`): <scope>
+- **Wave 2 — <Integration / UI / E2E>** (`<disjoint ownership>`, owns `Am+1..An`, plus all affected existing E2E/UI/system specs from Silent Consumers): <scope>
 - **Shared File Owners**: <barrels/indexes, lockfiles, migration numbering, generated artifacts -> single slice owner each>
 ```
 
@@ -97,8 +98,8 @@ Audit strictly for:
 1. Unmet or misread user goals/constraints and false repository premises (assumed constraints, guards, or contracts contradicted by source).
 2. Schema/migration invariants, lock/backfill/data-loss hazards, and state-machine lineage bugs.
 3. Auth/tenant/policy holes (including missing default-deny or cross-tenant rows) and leaks across isolated subsystems.
-4. Unmapped silent consumers (raw SQL/queries, auth policies, strict wire/JSON schemas, background jobs, sync/exports/reporting) lacking an acceptance row (`A1..An`).
-5. Mixed-version / deploy-order incompatibilities and missing TDD acceptance assertions.
+4. Unmapped silent consumers (raw SQL/queries, auth policies, strict wire/JSON schemas, background jobs, sync/exports/reporting, and affected existing E2E/UI/system specs driving modified components, CTAs, routes, or endpoints) lacking an acceptance row (`A1..An`).
+5. Mixed-version / deploy-order incompatibilities and missing TDD or E2E/system acceptance assertions for new/changed user-visible behavior.
 6. Overlapping slice ownership or unassigned shared files across parallel waves.
 
 Explicitly IGNORE (do not report):
