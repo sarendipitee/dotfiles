@@ -50,6 +50,12 @@
 - Document public APIs when required by the project's established convention.
 - Update every affected caller and remove obsolete code, aliases, and comments after a clean cutover.
 
+## UI Craft
+
+- Absence of AI slop is necessary, not sufficient: never ship bare-wireframe or lazy UI (plain-text status dumps with no semantic color/icons, split-across-a-chasm key-value rows across wide empty voids, unstyled field walls, or flat blocking modals with dead-end retry CTAs).
+- Every screen/modal must pass the squint test (unmistakable primary focus, clear hierarchy, semantic state cues, and actionable next steps) and load `design-craft` before building or redesigning UI.
+- Run visual UI reviews on a frontier vision model—never weak/flash-tier vision models that rubber-stamp bare or mediocre layouts.
+
 ## Security
 
 - Call out security risks when encountered. Use clear, uncompressed language for security warnings.
