@@ -4,8 +4,8 @@
   "dependencies": {
     "@deeptrial/dsh-bash-rtk": "^0.1.1",
     "dsh-better-edit": "^1.4.0",
-    "dsh-compaction-cacheaware": "^0.1.11",
     "dsh-context-lens": "^0.3.1",
+    "dsh-live-compact": "1.1.16",
     "dsh-openrouter-providers": "^1.8.2",
     "dsh-plugin-codegraph": "^0.6.5"
   },
@@ -18,8 +18,8 @@
         "dsh-context-lens",
         "dsh-openrouter-providers",
         "dsh-plugin-codegraph",
-        "dsh-compaction-cacheaware",
-        "@deeptrial/dsh-bash-rtk"
+        "@deeptrial/dsh-bash-rtk",
+        "dsh-live-compact"
       ]
     }
   }
