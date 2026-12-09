@@ -37,3 +37,14 @@
   disabled: !!js "ctx.get('profileContext')?.name === 'acp'"
 - id: tool-workflow
   disabled: !!js "ctx.get('profileContext')?.name === 'acp'"
+
+# Advertise user-invocable DSH skills over ACP as `available_commands_update`
+# so ACP clients like T3 Code show `/skill` entries in their command picker.
+# Also resolve symlinked profile `cordis.patch.yml` paths so UI config edits
+# write to the shared target instead of replacing the profile symlink.
+- insert:
+    - id: resolve-patch-symlink
+      name: "../../shared/resolve-patch-symlink.mjs"
+    - id: acp-skill-commands
+      name: "../../shared/acp-skill-commands.mjs"
+      disabled: !!js "ctx.get('profileContext')?.name !== 'acp'"
