@@ -121,7 +121,9 @@ gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
 
 # zprof
 
-. "$HOME/.local/share/../bin/env"
+if [ -r "$HOME/.local/bin/env" ]; then
+  . "$HOME/.local/bin/env"
+fi
 
 # Vite+ bin (https://viteplus.dev)
 if [ -r "$HOME/.config/vite-plus/env" ]; then
