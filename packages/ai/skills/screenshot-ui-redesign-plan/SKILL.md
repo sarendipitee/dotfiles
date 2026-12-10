@@ -52,6 +52,11 @@ Apply this checklist both when critiquing the screenshot and when designing the 
 - Remove decorative colored left-edge accent stripes (`border-l-4`) unless they signal an active warning or error state.
 - Reject gratuitous glassmorphism (`backdrop-filter: blur`), translucent panels, glowing border halos, and blurred ambient blobs on standard product surfaces.
 
+### Marketing Media and Photography (Marketing Sites / Showcases Only)
+
+- Fail any stock photo, editorial image, or product screenshot dropped into a 2000s-era bordered box, padded card wrapper, or drop-shadow frame. (Does not apply to utilitarian web-app / `Operate` UI.)
+- Replace boxed-in imagery with concrete editorial art direction: full-bleed or edge-to-edge bleed, Swiss/editorial asymmetric grids (`7/5`, `8/4`), broken-grid / container-breaking overlap, split-screen or staggered diptychs, scale contrast, intentional focal cropping, tonal blending into the page ground, or type-in-negative-space.
+
 ### Color, Contrast, and Theme
 
 - Reject unrequested purple/indigo-to-blue gradients, cyan/violet neon dark-mode walls, and gradient text fills.
@@ -142,7 +147,7 @@ Match the layout archetype to the screen's job instead of forcing one template:
 - **Workspace or analytics dashboard**: lead with the primary work surface, chart, or data table; cut decorative KPI padding and nested card frames.
 - **List, table, or CRUD view**: use a scannable table or master-detail split with clear filters, inline or drawer editing, and tabular numeric alignment.
 - **Form or settings view**: group fields with spacing and headings instead of nested cards, pair inline validation with a predictable save/discard bar.
-- **Marketing or landing page**: use varied section rhythm grounded in real product evidence, never the default hero -> 3-card grid -> CTA template.
+- **Marketing or landing page**: use varied section rhythm grounded in real product evidence, never the default hero -> 3-card grid -> CTA template. Bleed or asymmetrically compose photos and product visuals instead of placing them in bordered or drop-shadowed boxes.
 
 Include a compact text wireframe when it removes spatial ambiguity.
 
@@ -150,7 +155,7 @@ Include a compact text wireframe when it removes spatial ambiguity.
 
 Check the draft plan before saving or returning it. Fix any failure before output:
 
-- **No swapped slop**: zero nested card soup, uniform decorative card grids, unrequested purple/neon gradients, decorative KPI rows, badge inflation, fake "LIVE" dots, or icon-tile spam.
+- **No swapped slop**: zero nested card soup, uniform decorative card grids, unrequested purple/neon gradients, decorative KPI rows, badge inflation, fake "LIVE" dots, icon-tile spam, or (on marketing/showcase pages) bordered/drop-shadowed image boxes.
 - **Grounded tokens**: every color, font, and component maps to existing repo tokens/primitives or cites a justified exception.
 - **Viewport discipline**: primary content and the primary action sit above the fold without vertical bloat.
 - **Complete states**: empty, loading, error, long-text overflow, and responsive layouts are specified.

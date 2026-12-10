@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: false
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  dsh-live-compact@1.1.16: 778af33849d05a77cb8df1179d66a1052b5f5f474897b0cd0fbc655a7cc5432d
+
 importers:
 
   .:
@@ -22,7 +25,7 @@ importers:
         version: 0.3.1
       dsh-live-compact:
         specifier: 1.1.16
-        version: 1.1.16(@deepseek-ai/schemastery@3.19.0)(react@19.3.1)
+        version: 1.1.16(patch_hash=778af33849d05a77cb8df1179d66a1052b5f5f474897b0cd0fbc655a7cc5432d)(@deepseek-ai/schemastery@3.19.0)(react@19.3.1)
       dsh-openrouter-providers:
         specifier: ^1.8.2
         version: 1.8.2
@@ -1041,7 +1044,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  dsh-live-compact@1.1.16(@deepseek-ai/schemastery@3.19.0)(react@19.3.1):
+  dsh-live-compact@1.1.16(patch_hash=778af33849d05a77cb8df1179d66a1052b5f5f474897b0cd0fbc655a7cc5432d)(@deepseek-ai/schemastery@3.19.0)(react@19.3.1):
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
       react: 19.3.1

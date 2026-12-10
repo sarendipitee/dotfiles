@@ -1,1 +1,10 @@
-../../shared/pnpm-workspace.yaml
+packages:
+  - .
+
+nodeLinker: hoisted
+autoInstallPeers: false
+minimumReleaseAgeExclude:
+  - dsh-live-compact@1.1.16
+
+patchedDependencies:
+  dsh-live-compact@1.1.16: patches/dsh-live-compact@1.1.16.patch

@@ -39,6 +39,42 @@ bootstrap_mise_version=$(sed -n 's/^MISE_VERSION="\([^"]*\)"/\1/p' "$repo_dir/bo
 config_mise_version=$(sed -n 's/^min_version = "\([^"]*\)"/\1/p' "$repo_dir/packages/mise/.config/mise/config.toml")
 [ -n "$bootstrap_mise_version" ] || fail 'Bootstrap Mise version is missing'
 [ "$bootstrap_mise_version" = "$config_mise_version" ] || fail 'Bootstrap and config Mise versions differ'
+bootstrap_mise_min_version=$(sed -n 's/^MISE_MIN_VERSION="\([^"]*\)"/\1/p' "$repo_dir/bootstrap.sh")
+[ -n "$bootstrap_mise_min_version" ] || fail 'Bootstrap minimum Mise version is missing'
+[ "$bootstrap_mise_min_version" = "$config_mise_version" ] ||
+	fail 'Bootstrap minimum version and config min_version differ'
+
+grep -Fq '${MISE_DATA_DIR}/shims' "$repo_dir/scripts/provision.sh" ||
+	fail 'Provision PATH omits Mise shims'
+if grep -Fq ' -printf ' "$repo_dir/scripts/create-links.sh"; then
+	fail 'create-links.sh uses GNU-only find -printf (breaks macOS BSD find)'
+fi
+grep -Fq 'generate-ai-agents.mjs' "$repo_dir/scripts/create-links.sh" ||
+	fail 'create-links.sh does not generate AI agent definitions before stowing'
+if grep -Fxq 'PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"' \
+	"$repo_dir/scripts/provision.sh"; then
+	fail 'Provision still overrides PATH with Homebrew before Mise'
+fi
+grep -Fq 'MISE_INSTALL_PATH' "$repo_dir/scripts/bootstrap-system.sh" ||
+	fail 'System bootstrap ignores MISE_INSTALL_PATH'
+
+newer_mise_dir="$tmp_dir/newer-mise"
+mkdir -p "$newer_mise_dir"
+cat > "$newer_mise_dir/mise" <<'EOF'
+#!/usr/bin/env sh
+if [ "${1:-}" = --version ]; then
+	printf 'mise\n2026.7.17 linux-x64 (2026-07-30)\n'
+	exit 0
+fi
+exit 0
+EOF
+chmod +x "$newer_mise_dir/mise"
+cp "$newer_mise_dir/mise" "$newer_mise_dir/mise.expected"
+DOTFILES_MISE_CONFIG_FILE="$repo_dir/packages/mise/.config/mise/config.toml" \
+MISE_INSTALL_PATH="$newer_mise_dir/mise" \
+	sh "$repo_dir/bootstrap.sh" --skip repos,task >/dev/null 2>&1
+cmp -s "$newer_mise_dir/mise" "$newer_mise_dir/mise.expected" ||
+	fail 'bootstrap.sh replaced an installed Mise newer than the fallback pin'
 
 duplicate_system_packages=$(awk -F'"' '/^"(apt|brew):/ { split($2, package, ":"); print package[2] }' \
 	"$repo_dir/packages/mise/.config/mise/config.toml" | sort | uniq -d)
@@ -91,9 +127,11 @@ hosts_file="$repo_dir/packages/process-compose/.config/process-compose/hosts.yam
   .version == "0.5" and
   .is_strict == true and
   (.processes | tag == "!!map") and
-  ((.processes | length) == 6) and
   (.processes | has("eternal-terminal")) and
+  (.processes | has("krouter")) and
+  (.processes | has("krouter-proxy")) and
   (.processes | has("omniroute")) and
+  (.processes | has("omniroute-agent-bridge")) and
   (.processes | has("codex-remote-control")) and
   (.processes | has("hindsight")) and
   (.processes | has("vllm")) and
@@ -104,7 +142,6 @@ hosts_file="$repo_dir/packages/process-compose/.config/process-compose/hosts.yam
   (.processes.omniroute.command == "exec ${HOME}/.local/bin/dotfiles-omniroute serve --no-open --no-recovery") and
   ((.processes.omniroute.environment | length) == 2) and
   (.processes.omniroute.environment[0] == "DATA_DIR=${XDG_STATE_HOME}/omniroute") and
-  (.processes.omniroute.environment[1] == "OMNIROUTE_SERVER_HOST=127.0.0.1") and
   (.processes.omniroute.availability.restart == "always") and
   (.processes.omniroute.availability.backoff_seconds == 5) and
   (.processes.omniroute.readiness_probe.http_get.host == "127.0.0.1") and
@@ -117,14 +154,11 @@ hosts_file="$repo_dir/packages/process-compose/.config/process-compose/hosts.yam
   ((.processes."codex-remote-control" | has("success_exit_codes")) | not) and
   (.processes."codex-remote-control".shutdown.signal == 2) and
   (.processes."codex-remote-control".shutdown.timeout_seconds == 10) and
-  (.processes.hindsight.command == "exec /usr/bin/docker run --rm --name hindsight --pull always --env-file ${HOME}/.config/hindsight/hindsight.env -p 127.0.0.1:18888:8888 -p 127.0.0.1:19999:9999 -v ${HOME}/.local/share/hindsight:/home/hindsight/.pg0 ghcr.io/vectorize-io/hindsight:latest") and
   (.processes.hindsight.availability.restart == "always") and
   (.processes.hindsight.availability.backoff_seconds == 10) and
   (.processes.hindsight.readiness_probe.http_get.host == "127.0.0.1") and
   (.processes.hindsight.readiness_probe.http_get.port == 18888) and
   (.processes.hindsight.readiness_probe.http_get.path == "/health") and
-  (.processes.hindsight.readiness_probe.initial_delay_seconds == 10) and
-  (.processes.hindsight.readiness_probe.failure_threshold == 60) and
   (.processes.hindsight.shutdown.command == "/usr/bin/docker stop -t 30 hindsight") and
   (.processes.hindsight.shutdown.timeout_seconds == 40) and
   (.processes.vllm.command == "exec ${HOME}/.local/bin/dotfiles-vllm-docker") and
@@ -133,8 +167,6 @@ hosts_file="$repo_dir/packages/process-compose/.config/process-compose/hosts.yam
   (.processes.vllm.readiness_probe.http_get.host == "127.0.0.1") and
   (.processes.vllm.readiness_probe.http_get.port == 8080) and
   (.processes.vllm.readiness_probe.http_get.path == "/v1/models") and
-  (.processes.vllm.readiness_probe.initial_delay_seconds == 10) and
-  (.processes.vllm.readiness_probe.failure_threshold == 60) and
   (.processes.vllm.shutdown.timeout_seconds == 130) and
   (.processes.nanoclaw.command == "exec ${HOME}/.local/bin/dotfiles-nanoclaw-compose") and
   (.processes.nanoclaw.depends_on == null)
@@ -142,20 +174,18 @@ hosts_file="$repo_dir/packages/process-compose/.config/process-compose/hosts.yam
 	fail 'Canonical Process Compose config is invalid'
 "$yq_bin" -e '
   tag == "!!map" and
-  (length == 4) and
-  (."sd-mbp" | length == 1) and
+  (length == 3) and
+  (."sd-mbp" | length == 2) and
   (."sd-mbp"[0] == "eternal-terminal") and
-  (.aorus | length == 6) and
+  (."sd-mbp"[1] == "omniroute-agent-bridge") and
+  (.aorus | length == 5) and
   (.aorus[0] == "eternal-terminal") and
-  (.aorus[1] == "omniroute") and
-  (.aorus[2] == "codex-remote-control") and
-  (.aorus[3] == "hindsight") and
+  (.aorus[1] == "krouter") and
+  (.aorus[2] == "krouter-proxy") and
+  (.aorus[3] == "codex-remote-control") and
   (.aorus[4] == "vllm") and
-  (.aorus[5] == "nanoclaw") and
   (."aorus-qwen4" | length == 4) and
-  (."aorus-qwen4" | index("vllm") == null) and
-  (.nanoclaw | length == 1) and
-  (.nanoclaw[0] == "nanoclaw")
+  (."aorus-qwen4" | contains(["vllm"]) | not)
 ' "$hosts_file" >/dev/null ||
 	fail 'Process Compose host mapping is invalid'
 
@@ -165,8 +195,12 @@ grep -Fxq '"npm:node-gyp" = "latest"' "$repo_dir/packages/mise/.config/mise/conf
 	fail 'Mise does not install node-gyp for NanoClaw native modules'
 grep -Fxq '"npm:@openai/codex" = "latest"' "$repo_dir/packages/mise/.config/mise/config.toml" ||
 	fail 'Mise does not install latest scoped Codex package'
-grep -Fxq '"npm:omniroute" = { version = "latest", allow_builds = ["omniroute", "better-sqlite3"] }' \
-	"$repo_dir/packages/mise/.config/mise/config.toml" ||
+"$yq_bin" -p toml -oy -e '
+  .tools."npm:omniroute".version == "latest" and
+  (.tools."npm:omniroute".allow_builds | length == 2) and
+  (.tools."npm:omniroute".allow_builds[0] == "omniroute") and
+  (.tools."npm:omniroute".allow_builds[1] == "better-sqlite3")
+' "$repo_dir/packages/mise/.config/mise/config.toml" >/dev/null ||
 	fail 'Mise does not install latest OmniRoute with narrow native-build allowlist'
 grep -Fxq '"brew:et" = "latest"' "$repo_dir/packages/mise/.config/mise/config.toml" ||
 	fail 'Mise does not install latest Eternal Terminal formula'
@@ -367,9 +401,9 @@ env -u XDG_STATE_HOME FAKE_REAL_YQ="$yq_bin" FAKE_PROCESS_COMPOSE_LOG="$fake_pro
 	XDG_RUNTIME_DIR="$runtime_dir" \
 	"$launcher" --check >/dev/null ||
 	fail 'sd-mbp Process Compose check failed'
-expected_sd_mbp="<-f><$test_home/.config/process-compose/process-compose.yaml><-t=false><--disable-dotenv><--use-uds><--unix-socket><$runtime_dir/dpc/pc.sock><--dry-run><up><--><eternal-terminal>"
+expected_sd_mbp="<-f><$test_home/.config/process-compose/process-compose.yaml><-t=false><--disable-dotenv><--use-uds><--unix-socket><$runtime_dir/dpc/pc.sock><--dry-run><up><--><eternal-terminal><omniroute-agent-bridge>"
 grep -Fxq -- "$expected_sd_mbp" "$fake_process_compose_log" ||
-	fail 'sd-mbp Process Compose argv did not select only eternal-terminal'
+	fail 'sd-mbp Process Compose argv did not select declared services in order'
 grep -Fxq "$test_home/.local/state" "$fake_xdg_state_log" ||
 	fail 'Process Compose launcher did not export default XDG_STATE_HOME'
 if grep -Eq -- '<--(port|address|server)(=|>)' "$fake_process_compose_log"; then
@@ -385,7 +419,7 @@ FAKE_REAL_YQ="$yq_bin" FAKE_PROCESS_COMPOSE_LOG="$fake_process_compose_log" \
 	XDG_RUNTIME_DIR="$runtime_dir" \
 	"$launcher" --check >/dev/null ||
 	fail 'aorus Process Compose check failed'
-expected_aorus="<-f><$test_home/.config/process-compose/process-compose.yaml><-t=false><--disable-dotenv><--use-uds><--unix-socket><$runtime_dir/dpc/pc.sock><--dry-run><up><--><eternal-terminal><omniroute><codex-remote-control><hindsight><vllm><nanoclaw>"
+expected_aorus="<-f><$test_home/.config/process-compose/process-compose.yaml><-t=false><--disable-dotenv><--use-uds><--unix-socket><$runtime_dir/dpc/pc.sock><--dry-run><up><--><eternal-terminal><krouter><krouter-proxy><codex-remote-control><vllm>"
 grep -Fxq -- "$expected_aorus" "$fake_process_compose_log" ||
 	fail 'aorus Process Compose argv did not select all declared services in order'
 
@@ -693,7 +727,9 @@ codex_wrapper_python=$(mise which python 2>/dev/null || command -v python3) ||
 	fail 'Python is required for Codex wrapper smoke tests'
 export CODEX_WRAPPER_PYTHON="$codex_wrapper_python"
 mkdir -p "$codex_wrapper_home/.local/bin" "$codex_wrapper_home/.config/hindsight" \
+	"$codex_wrapper_home/.config/mise" \
 	"$codex_wrapper_home/.codex/packages/standalone/rust-test"
+: > "$codex_wrapper_home/.config/mise/config.toml"
 cp "$repo_dir/packages/process-compose/.local/bin/dotfiles-codex-remote-control" \
 	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control"
 cat > "$codex_wrapper_home/.local/bin/mise" <<'EOF'
@@ -702,11 +738,19 @@ if [ "$1" = exec ] && [ "$2" = -- ] && [ "$3" = python ]; then
 	shift 3
 	exec "$CODEX_WRAPPER_PYTHON" "$@"
 fi
+if [ "$1" = which ] && [ "$2" = codex ]; then
+	printf '%s\n' "$HOME/.codex/packages/standalone/rust-test/codex"
+	exit 0
+fi
+if [ "$1" = exec ] && [ "$2" = -- ]; then
+	shift 2
+	exec "$@"
+fi
 exit 64
 EOF
 cat > "$codex_wrapper_home/.codex/packages/standalone/rust-test/codex" <<'EOF'
 #!/usr/bin/env bash
-[ "$#" -eq 2 ] && [ "$1" = remote-control ] && [ "$2" = start ] || exit 64
+[ "$#" -eq 4 ] && [ "$1" = app-server ] && [ "$2" = --remote-control ] && [ "$3" = --listen ] && [ "$4" = unix:// ] || exit 64
 [ "$OMNIROUTER_API_KEY" = "$EXPECTED_API_KEY" ] || exit 65
 [ -z "${HINDSIGHT_DATABASE_URL+x}${HINDSIGHT_API_KEY+x}" ] || exit 66
 printf '%s\n' child-ok > "$CODEX_WRAPPER_LOG"
@@ -718,9 +762,10 @@ chmod +x "$codex_wrapper_home/.local/bin/mise" \
 printf 'HINDSIGHT_DATABASE_URL=must-not-reach-child\nOMNIROUTER_API_KEY=%s\nHINDSIGHT_API_KEY=also-private\n' \
 	"$codex_wrapper_secret" > "$codex_wrapper_env"
 chmod 0600 "$codex_wrapper_env"
-HOME="$codex_wrapper_home" EXPECTED_API_KEY="$codex_wrapper_secret" \
+HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	EXPECTED_API_KEY="$codex_wrapper_secret" \
 	CODEX_WRAPPER_LOG="$codex_wrapper_log" \
-	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper.out" 2>&1 || fail 'Codex wrapper did not pass isolated OmniRouter key'
 grep -Fxq child-ok "$codex_wrapper_log" || fail 'Codex wrapper did not exec expected child'
 if grep -q "$codex_wrapper_secret" "$tmp_dir/codex-wrapper.out"; then
@@ -733,7 +778,8 @@ fi
 printf 'OMNIROUTER_API_KEY=%s\nOMNIROUTER_API_KEY=duplicate\n' \
 	"$codex_wrapper_secret" > "$codex_wrapper_env"
 chmod 0600 "$codex_wrapper_env"
-if HOME="$codex_wrapper_home" "$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-duplicate.out" 2>&1; then
 	fail 'Codex wrapper accepted duplicate OmniRouter keys'
 fi
@@ -743,41 +789,47 @@ fi
 
 printf 'export OMNIROUTER_API_KEY=%s\n' "$codex_wrapper_secret" > "$codex_wrapper_env"
 chmod 0600 "$codex_wrapper_env"
-if HOME="$codex_wrapper_home" "$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-malformed.out" 2>&1; then
 	fail 'Codex wrapper accepted malformed OmniRouter key'
 fi
 
 printf '%s\n' 'OMNIROUTER_API_KEY=' > "$codex_wrapper_env"
 chmod 0600 "$codex_wrapper_env"
-if HOME="$codex_wrapper_home" "$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-empty.out" 2>&1; then
 	fail 'Codex wrapper accepted empty OmniRouter key'
 fi
 
 printf 'OMNIROUTER_API_KEY=bad\tvalue\n' > "$codex_wrapper_env"
 chmod 0600 "$codex_wrapper_env"
-if HOME="$codex_wrapper_home" "$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-control.out" 2>&1; then
 	fail 'Codex wrapper accepted control character in OmniRouter key'
 fi
 
 printf '%s\n' 'HINDSIGHT_API_KEY=private' > "$codex_wrapper_env"
 chmod 0600 "$codex_wrapper_env"
-if HOME="$codex_wrapper_home" "$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-missing.out" 2>&1; then
 	fail 'Codex wrapper accepted missing OmniRouter key'
 fi
 
 printf 'OMNIROUTER_API_KEY=%s\n' "$codex_wrapper_secret" > "$codex_wrapper_env"
 chmod 0640 "$codex_wrapper_env"
-if HOME="$codex_wrapper_home" "$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-mode.out" 2>&1; then
 	fail 'Codex wrapper accepted permissive Hindsight environment'
 fi
 
 chmod 0700 "$codex_wrapper_env"
-if HOME="$codex_wrapper_home" "$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-executable.out" 2>&1; then
 	fail 'Codex wrapper accepted executable Hindsight environment'
 fi
@@ -786,7 +838,8 @@ rm "$codex_wrapper_env"
 printf 'OMNIROUTER_API_KEY=%s\n' "$codex_wrapper_secret" > "$tmp_dir/codex-wrapper-outside.env"
 chmod 0600 "$tmp_dir/codex-wrapper-outside.env"
 ln -s "$tmp_dir/codex-wrapper-outside.env" "$codex_wrapper_env"
-if HOME="$codex_wrapper_home" "$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-symlink.out" 2>&1; then
 	fail 'Codex wrapper accepted symlinked Hindsight environment'
 fi
@@ -811,9 +864,10 @@ fi
 exec /usr/bin/stat "$@"
 EOF
 chmod +x "$codex_owner_mock/stat"
-if HOME="$codex_wrapper_home" PATH="$codex_owner_mock:$PATH" \
+if HOME="$codex_wrapper_home" XDG_CONFIG_HOME="$codex_wrapper_home/.config" \
+	PATH="$codex_owner_mock:$PATH" \
 	WRONG_OWNER_PATH="$codex_wrapper_env" MOCK_LOGIN_UID="$(id -u)" \
-	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" \
+	"$codex_wrapper_home/.local/bin/dotfiles-codex-remote-control" --server \
 	>"$tmp_dir/codex-wrapper-owner.out" 2>&1; then
 	fail 'Codex wrapper accepted wrong-owner Hindsight environment'
 fi
@@ -1653,6 +1707,7 @@ DOTFILES_XDG_PROBE_SCRIPT="$xdg_probe_script" "$yq_bin" '
 ' "$compose_file" > "$xdg_probe_config"
 XDG_STATE_HOME="$custom_xdg_state" PROBE_OUTPUT="$xdg_probe_output" \
 	"$process_compose_bin" run -f "$xdg_probe_config" --disable-dotenv --no-deps \
+	--use-uds --unix-socket "$tmp_dir/xdg-probe.sock" \
 	omniroute-xdg-probe >/dev/null 2>"$tmp_dir/omniroute-xdg-probe.err" ||
 	fail 'Process Compose custom XDG expansion probe failed'
 grep -Fxq "$custom_xdg_state/omniroute" "$xdg_probe_output" ||

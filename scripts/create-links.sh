@@ -34,8 +34,10 @@ git_ignore_patterns() {
 	prefix="$pkg_rel/"
 	(
 		cd "$pkg_dir" || return 0
-		find . -path ./.git -prune -o -printf '%y\t%p\n'
-	) 2>/dev/null | awk -v tf="$tracked" -v prefix="$prefix" -v force="$force" '
+		find . -path ./.git -prune \
+			-o -type d -exec printf 'd\t%s\n' {} + \
+			-o -exec printf 'f\t%s\n' {} +
+	) | awk -v tf="$tracked" -v prefix="$prefix" -v force="$force" '
 		BEGIN {
 			while ((getline line < tf) > 0) {
 				if (line == "") continue
@@ -75,6 +77,20 @@ git_ignore_patterns() {
 		}
 	'
 	rm -f "$tracked"
+}
+
+generate_ai_agents() {
+	local generator="${script_dir}/generate-ai-agents.mjs"
+	local mise_bin="${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}"
+	[ -f "$generator" ] || return 0
+	if command -v node >/dev/null 2>&1; then
+		node "$generator"
+	elif [ -x "$mise_bin" ]; then
+		"$mise_bin" exec -- node "$generator"
+	else
+		printf 'Node.js is required to generate AI agent definitions (%s)\n' "$generator" >&2
+		return 1
+	fi
 }
 
 normalize_shared_skill_links() {
@@ -163,6 +179,7 @@ stow_args=(
 # untracked-but-stowed files.
 ignore_args=()
 if printf '%s\n' "${packages[@]}" | grep -qx ai; then
+	generate_ai_agents
 	ai_force_include=$'.claude/agents
 .codex/agents
 .config/kilo/agents

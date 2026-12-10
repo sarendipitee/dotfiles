@@ -5,7 +5,9 @@ set -eu
 PATH="$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin${PATH:+:$PATH}"
 export PATH
 
+# Fallback asset/checksum; only installed when no acceptable mise is present.
 MISE_VERSION="2026.7.5"
+MISE_MIN_VERSION="2026.7.5"
 DOTFILES_PAGES_URL="${DOTFILES_PAGES_URL:-https://sarendipitee.github.io/dotfiles}"
 MISE_BIN="${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}"
 TMP_DIR=
@@ -31,6 +33,33 @@ sha256() {
 	else
 		shasum -a 256 "$1" | awk '{print $1}'
 	fi
+}
+
+version_ge() {
+	awk -v a="$1" -v b="$2" '
+		BEGIN {
+			na = split(a, av, ".")
+			nb = split(b, bv, ".")
+			n = (na > nb ? na : nb)
+			for (i = 1; i <= n; i++) {
+				x = (av[i] ~ /^[0-9]+$/) ? av[i] + 0 : 0
+				y = (bv[i] ~ /^[0-9]+$/) ? bv[i] + 0 : 0
+				if (x > y) exit 0
+				if (x < y) exit 1
+			}
+			exit 0
+		}
+	'
+}
+
+installed_mise_version() {
+	[ -x "$MISE_BIN" ] || return 0
+	"$MISE_BIN" --version 2>/dev/null |
+		awk '$1 ~ /^[0-9]+\.[0-9]+\.[0-9]+/ {
+			match($1, /^[0-9]+\.[0-9]+\.[0-9]+/)
+			print substr($1, RSTART, RLENGTH)
+			exit
+		}'
 }
 
 install_mise() {
@@ -90,9 +119,13 @@ command -v curl >/dev/null 2>&1 || fatal 'curl is required'
 TMP_DIR=$(mktemp -d)
 trap cleanup EXIT HUP INT TERM
 
-if [ ! -x "$MISE_BIN" ] || ! "$MISE_BIN" --version 2>/dev/null | grep -q "^${MISE_VERSION} "; then
-	printf 'Installing mise %s\n' "$MISE_VERSION"
+installed_version=$(installed_mise_version)
+if [ -z "$installed_version" ] || ! version_ge "$installed_version" "$MISE_MIN_VERSION"; then
+	printf 'Installing mise %s%s\n' "$MISE_VERSION" \
+		"${installed_version:+ (found ${installed_version})}"
 	install_mise
+else
+	printf 'Using existing mise %s\n' "$installed_version"
 fi
 
 download_bootstrap_config

@@ -6,6 +6,7 @@ SCRIPT_DIR=$(realpath "$(dirname "${BASH_SOURCE[0]}")")
 DOTFILES_DIR=$(realpath "${SCRIPT_DIR}/..")
 OS=$(uname -s)
 LOGIN_USER="${SUDO_USER:-$(id -un)}"
+MISE_BIN="${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}"
 SUDO_KEEPALIVE_PID=
 REBOOT_REQUIRED=false
 RELOGIN_REQUIRED=false
@@ -27,7 +28,7 @@ command_exists() {
 
 verify_aorus_codex_login() {
 	local login_uid
-	local mise_bin="$HOME/.local/bin/mise"
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 
 	[ "$OS" = Linux ] || return 0
 	[ "$(current_process_compose_profile)" = aorus ] || return 0
@@ -208,7 +209,7 @@ migrate_legacy_omniroute_state() {
 	local install_dir
 	local legacy_dir="$HOME/.omniroute"
 	local legacy_load_state
-	local mise_bin="$HOME/.local/bin/mise"
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 	local package_dir
 	local package_env
 	local legacy_database_paths=(
@@ -891,7 +892,7 @@ harden_omniroute_env() {
 	local package_env
 	local install_dir
 	local login_uid
-	local mise_bin="$HOME/.local/bin/mise"
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 	local owner_uid
 	local package_dir
 
@@ -966,7 +967,7 @@ harden_omniroute_env() {
 }
 
 write_process_compose_native_environment() {
-	local mise_bin="$HOME/.local/bin/mise"
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 	local native_dir
 	local output_path
 	local source_path=-
@@ -1022,7 +1023,7 @@ sanitize_legacy_codex_remote_control_unit() {
 	local fragment_path
 	local legacy_load_state
 	local login_uid
-	local mise_bin="$HOME/.local/bin/mise"
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 	local owner_uid
 	local user_systemctl=(systemctl --user)
 
@@ -1190,7 +1191,7 @@ migrate_system_etserver_service() {
 	local fragment_path
 	local legacy_load_state
 	local login_uid
-	local mise_bin="$HOME/.local/bin/mise"
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 	local service_state
 	local unit_state
 	local unit_user
@@ -1460,7 +1461,7 @@ migrate_linux_process_compose_services() {
 	local legacy_load_state
 	local legacy_unit
 	local login_uid
-	local mise_bin="$HOME/.local/bin/mise"
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 	local user_systemctl=(systemctl --user)
 
 	login_uid=$(id -u "$LOGIN_USER")
@@ -1545,7 +1546,7 @@ verify_aorus_process_compose() {
 	local curl_timeout
 	local deadline
 	local interval=${PROCESS_COMPOSE_READY_INTERVAL_SECONDS:-5}
-	local mise_bin="$HOME/.local/bin/mise"
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 	local process_json
 	local process_ready
 	local readiness_diagnostics
@@ -1634,7 +1635,20 @@ verify_aorus_process_compose() {
 
 setup_process_compose() {
 	local launcher="$HOME/.local/bin/dotfiles-process-compose"
+	local hosts_file="$XDG_CONFIG_HOME/process-compose/hosts.yaml"
+	local host_file="$XDG_CONFIG_HOME/process-compose/host"
+	local profile
+	local mise_bin="${MISE_BIN:-${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}}"
 	local native_definition
+	profile=$(current_process_compose_profile)
+	if [ -z "${DOTFILES_HOST:-}" ] && [ ! -e "$host_file" ] && [ -f "$hosts_file" ] && [ -x "$mise_bin" ]; then
+		if ! DOTFILES_PROCESS_COMPOSE_HOST="$profile" "$mise_bin" exec -- yq -e \
+			'tag == "!!map" and has(strenv(DOTFILES_PROCESS_COMPOSE_HOST))' \
+			"$hosts_file" >/dev/null 2>&1; then
+			printf 'Process Compose: no host profile for %s in %s; skipping\n' "$profile" "$hosts_file"
+			return 0
+		fi
+	fi
 	native_definition=$(write_process_compose_native_environment)
 	[ -x "$launcher" ] || fatal "Process Compose launcher is missing or not executable: $launcher"
 	"$launcher" --check
@@ -1856,7 +1870,6 @@ if [ -e /var/run/reboot-required ]; then REBOOT_REQUIRED=true; fi
 printf 'SSH: %s\n' "$(sudo systemctl is-active ssh 2>/dev/null || printf skipped)"
 printf 'Docker: %s\n' "$(sudo systemctl is-active docker 2>/dev/null || printf skipped)"
 printf 'Tailscale: %s\n' "$(sudo systemctl is-active tailscaled 2>/dev/null || printf skipped)"
-if "$RELOGIN_REQUIRED"; then printf 'Action required: log out and back in for Docker group membership.\n'; fi
 if "$REBOOT_REQUIRED"; then printf 'Action required: reboot, then verify nvidia-smi and CUDA container access.\n'; fi
 if command_exists tailscale && ! tailscale status >/dev/null 2>&1; then
 	printf 'Action required: run tailscale up and authenticate.\n'

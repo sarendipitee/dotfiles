@@ -55,7 +55,7 @@ config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/process-compose"
 compose_file="$config_dir/process-compose.yaml"
 hosts_file="$config_dir/hosts.yaml"
 host_file="$config_dir/host"
-mise_bin="$HOME/.local/bin/mise"
+mise_bin="${MISE_INSTALL_PATH:-$HOME/.local/bin/mise}"
 
 export PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:${PATH:-/usr/bin:/bin}"
 export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"

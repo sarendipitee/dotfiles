@@ -52,6 +52,8 @@ password authentication is disabled.
 For existing clone development, run `./scripts/provision.sh`. It uses tracked
 Mise config and skips repository reconciliation, preventing SSH/HTTPS remote URL
 differences from blocking local provisioning.
+An already installed Mise at or above the config's `min_version` is left in
+place; the pinned fallback binary is installed only when Mise is missing or older.
 
 ## Global Packages and Tools
 
