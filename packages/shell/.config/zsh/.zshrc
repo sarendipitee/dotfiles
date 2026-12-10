@@ -124,4 +124,6 @@ gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
 . "$HOME/.local/share/../bin/env"
 
 # Vite+ bin (https://viteplus.dev)
-. "/home/saren/.config/vite-plus/env"
+if [ -r "$HOME/.config/vite-plus/env" ]; then
+  . "$HOME/.config/vite-plus/env"
+fi

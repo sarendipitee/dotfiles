@@ -11,4 +11,6 @@ source "$ZDOTDIR/env.sh"
 source "$ZDOTDIR/path.sh"
 
 # Vite+ bin (https://viteplus.dev)
-. "/home/saren/.config/vite-plus/env"
+if [ -r "$HOME/.config/vite-plus/env" ]; then
+  . "$HOME/.config/vite-plus/env"
+fi

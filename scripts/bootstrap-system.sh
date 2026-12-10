@@ -189,16 +189,11 @@ const { join } = require("node:path");
 const packageDir = process.argv[2];
 const requireFromDist = createRequire(join(packageDir, "dist", "package.json"));
 try {
-  requireFromDist.resolve("better-sqlite3/build/Release/better_sqlite3.node");
-} catch {
-  process.exit(10);
-}
-try {
   const Database = requireFromDist("better-sqlite3");
   const database = new Database(":memory:");
   database.close();
 } catch {
-  process.exit(11);
+  process.exit(10);
 }
 NODE
 }
